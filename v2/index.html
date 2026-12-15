@@ -125,13 +125,14 @@ p.hint{font-size:18px;margin:2px 0}
 .axfin .plus{font-size:24px;color:var(--brown);text-align:center}
 .dref{position:relative;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;align-items:start}.dref figure{margin:0}.dref img{width:100%;display:block;border-radius:6px}.dref figcaption{font-size:12.5px;text-align:center;color:var(--ink);margin-top:4px}.dcalls{display:flex;flex-direction:column;justify-content:space-between;position:relative;z-index:1}.dc{border:1.5px solid var(--brown);border-radius:8px;padding:3px 7px;font-size:12.5px;line-height:1.35;background:var(--paper);color:var(--ink)}.dline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--brown);fill:var(--brown);stroke-width:1.5}.dpill{margin:10px auto 0;text-align:center;background:var(--soft);border-radius:999px;padding:7px 14px;font-size:15px;color:var(--ink)}.zoom{margin:12px 0 4px}.zoom img{width:100%;height:130px;object-fit:cover;object-position:50% 48%;border-radius:6px;display:block}.zoom figcaption{font-size:15px;color:var(--ink);margin-top:6px;text-align:center}
 /* v2.0 */
-.pmap{position:relative}.pmap svg.rg{position:absolute;inset:0;width:100%;height:100%}
-svg.rg path{fill:rgba(255,255,255,.07);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer;transition:fill .2s}
-svg.rg path.mid{stroke-dasharray:4 3}
-svg.rg path:hover{fill:rgba(241,217,179,.3)}
-svg.rg path.on{fill:rgba(122,86,56,.62);stroke:#f1d9b3;stroke-width:3}
-svg.rg text{fill:#fff;font-family:var(--fs),serif;font-weight:600;paint-order:stroke;stroke:rgba(43,32,24,.75);stroke-width:3px;pointer-events:none;letter-spacing:.02em}
-svg.rg text.on{fill:#f1d9b3}
+.bmap{background:#fbf6ec;border-radius:10px;overflow:hidden}.bmap svg.rg{display:block;width:100%;height:auto}
+svg.rg image.base{pointer-events:none;filter:saturate(.45) sepia(.12) brightness(1.03)}
+svg.rg path{fill:rgba(255,255,255,0);stroke:#8a6a4a;stroke-width:1.1;stroke-dasharray:3 2.5;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .2s}
+svg.rg path:hover{fill:rgba(122,86,56,.12)}
+svg.rg path.on{fill:rgba(168,98,58,.42);stroke:#7a4a2c;stroke-width:1.6;stroke-dasharray:none}
+svg.rg .lb{cursor:pointer}svg.rg .lb polyline{fill:none;stroke:#a88a6a;stroke-width:.9;vector-effect:non-scaling-stroke}svg.rg .lb circle{fill:#8a6a4a}
+svg.rg .lb text{fill:#5a4433;font-family:var(--fs),serif;font-weight:500;letter-spacing:.04em}
+svg.rg .lb.on text{fill:#a0522d;font-weight:700}svg.rg .lb.on polyline{stroke:#a0522d}svg.rg .lb.on circle{fill:#a0522d}
 .phonemock{width:min(210px,52vw);aspect-ratio:9/19;margin:6px auto;border:9px solid #1d1a17;border-radius:30px;overflow:hidden;position:relative;background:#000;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .phonemock img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;display:block}
 .phonemock .bar{position:absolute;left:10%;right:10%;bottom:7%;height:4px;background:rgba(255,255,255,.45);border-radius:2px}.phonemock .bar i{position:absolute;left:0;top:0;bottom:0;width:46%;background:#fff;border-radius:2px}.phonemock .bar b{position:absolute;left:46%;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff}
@@ -168,12 +169,15 @@ const {cfg:CFG, preview:PREVIEW} = loadCfg();
 const PTS = (CFG.sources.points||[]).filter(p=>p.enabled), LV = CFG.explain.levels, TRIAL = /[?&]trial=1/.test(location.search);
 const QS = CFG.sources.questions.filter(q=>q.enabled), MOVES = CFG.sources.moves.filter(m=>m.enabled), CMPS = CFG.sources.compares.filter(c=>c.enabled), EX = CFG.explain;
 const HP = [['頭',517,195,null,null],['頸胸椎',514,420,null,null],['頭頸',470,300,566,302],['肩膀',380,372,646,388],['上背',450,470,580,472],['手肘',346,612,660,622],['手腕',350,778,684,798],['腰',448,650,582,652],['腰椎',514,662,null,null],['髖',372,850,648,852],['臀',452,830,576,832],['薦尾椎',514,800,null,null],['大腿',432,975,592,980],['膝蓋',417,1075,587,1084],['小腿',410,1210,600,1212],['腳',399,1390,599,1390]];
-const ZT = [{name:'上半身', parts:['頭','頸','胸椎','肩膀','上背','上臂','手肘','手腕'], box:[250,90,790,880]},{name:'腰、臀、髖', parts:['腰','腰椎','髖','臀','薦尾椎'], box:[300,580,730,920]},{name:'腿和腳', parts:['大腿','膝蓋','小腿','腳'], box:[300,890,720,1490]},{name:'全身', parts:null, box:[200,110,830,1480]}];
+const ZT = [{name:'上半身', parts:['頭','頸','胸椎','肩膀','上背','上臂','手肘','前臂','手腕手掌'], box:[40,50,980,960]},{name:'腰、臀、髖', parts:['腰','腰椎','髖','臀','薦尾椎'], box:[180,500,840,910]},{name:'腿和腳', parts:['大腿','膝蓋','小腿','腳'], box:[110,770,910,1450]},{name:'全身', parts:null, box:[200,110,830,1480]}];
 const ZLAB = z => z[0]==='C'?z.slice(2):(z[0]==='L'?'左':'右')+z.slice(2);
-const hsBtns = (parts, b, sel, act, q) => { const RG=window.REGIONS.parts, w=b[2]-b[0], h=b[3]-b[1], fs=Math.round(w/17);
-  const keys=Object.keys(RG).filter(k=>!parts||parts.includes(k.slice(2))).sort((a,c)=>RG[c].a-RG[a].a);
-  return `<svg class="rg" viewBox="${b[0]} ${b[1]} ${w} ${h}" preserveAspectRatio="none">${keys.map(k=>`<path d="${RG[k].d}" class="${sel.includes(k)?'on':''} ${k[0]==='C'?'mid':''}" data-act="${act}" ${q?`data-q="${q}"`:''} data-z="${k}"><title>${ZLAB(k)}</title></path>`).join('')}
-    ${keys.map(k=>{ const [x,y]=RG[k].c, on=sel.includes(k), vert=k[0]==='C'&&k!=='C-頭', lab=(on?'✓':'')+ZLAB(k), n=lab.length, f=Math.max(w/34, Math.min(fs, vert?RG[k].r*1.5:RG[k].r*2.6/n)); return `<text x="${x}" y="${y}" font-size="${f.toFixed(1)}" class="${on?'on':''}" text-anchor="middle" dominant-baseline="middle" ${vert?`writing-mode="vertical-rl"`:''}>${lab}</text>`; }).join('')}</svg>`; };
+const hsBtns = (parts, b, sel, act, q) => { const RG=window.REGIONS.parts, [x0,y0,x1,y1]=b, w=x1-x0, h=y1-y0, fs=w/22, attr=k=>`data-act="${act}" ${q?`data-q="${q}"`:''} data-z="${k}"`;
+  const keys=Object.keys(RG).filter(k=>!parts||parts.includes(k.slice(2)));
+  const cols={L:[],R:[]}; keys.forEach((k,i)=>{ const side=k[0]==='C'?(['C-頭','C-胸椎','C-薦尾椎'].includes(k)?'R':'L'):k[0]; cols[side].push({k,y:RG[k].c[1]}); });
+  Object.values(cols).forEach(c=>{ c.sort((a,b)=>a.y-b.y); const gap=fs*1.55; for(let it=0;it<6;it++) for(let i=1;i<c.length;i++){ const d=c[i].y-c[i-1].y; if(d<gap){ const m=(gap-d)/2; c[i-1].y-=m; c[i].y+=m; } } c.forEach(o=>{ o.y=Math.max(y0+fs,Math.min(y1-fs*.6,o.y)); }); });
+  const labs=Object.entries(cols).flatMap(([sd,c])=>c.map(o=>{ const k=o.k, on=sel.includes(k), [ax,ay]=RG[k].c, lx=sd==='L'?x0+fs*.4:x1-fs*.4, nm=(on?'✓ ':'')+ZLAB(k), tw=nm.length*fs*1.02, ex=sd==='L'?lx+tw+fs*.3:lx-tw-fs*.3;
+    return `<g class="lb ${on?'on':''}" ${attr(k)}><polyline points="${ex},${o.y} ${(ex+ax)/2},${o.y} ${ax},${ay}"/><circle cx="${ax}" cy="${ay}" r="${fs*.16}"/><text x="${lx}" y="${o.y}" font-size="${fs.toFixed(1)}" text-anchor="${sd==='L'?'start':'end'}" dominant-baseline="middle">${nm}</text></g>`; })).join('');
+  return `<svg class="rg" viewBox="${x0} ${y0} ${w} ${h}"><image href="../img/body_map.jpg" x="0" y="0" width="${window.REGIONS.geo.W}" height="${window.REGIONS.geo.H}" class="base"/>${keys.map(k=>`<path d="${RG[k].d}" class="${sel.includes(k)?'on':''}" ${attr(k)}><title>${ZLAB(k)}</title></path>`).join('')}${labs}</svg>`; };
 const DC={}; async function fillDC(){ const els=document.querySelectorAll('img[data-dc]'); if(!els.length) return; await demoP; els.forEach(el=>{ const k=el.dataset.dc; if(!DC[k]){ const b=k.split(',').map(Number), W=Math.min(900,Math.round(b[2]-b[0])), H=Math.round(W*(b[3]-b[1])/(b[2]-b[0])), c=document.createElement('canvas'); c.width=W; c.height=H; drawCrop(c.getContext('2d'),DEMO_IMG,b,W,H); DC[k]=c.toDataURL('image/jpeg',.88); } el.src=DC[k]; }); }
 const zl = v => Array.isArray(v)&&v.length ? v.map(z=>z[0]==='F'?z.slice(2):ZLAB(z)).join('、') : (typeof v==='string'&&v&&v!=='沒有'&&v!=='none'&&!QN[v]?v:'');
 const fixedTxt = () => { const f=S.a.fixed, a=Array.isArray(f)?f:f?[f]:[]; return a.map(x=>EX.fixedTodo[x]).filter(Boolean).slice(0,2).join(' '); };
@@ -306,10 +310,10 @@ function vQ(id){
   const q=QS.find(x=>x.id===id), k=QS.indexOf(q)+1, v=S.a[q.key]; let ui='';
   if(q.type==='bodymap'){ const sel=v||[], t=ZT[q.zone||0], b=t.box, here=sel.filter(x=>t.parts.includes(x.slice(2)));
     ui=`<div class="zt" style="pointer-events:none">${ZT.slice(0,3).map((z,i)=>`<button aria-pressed="${(q.zone||0)===i}" tabindex="-1">${i+1}. ${z.name}</button>`).join('')}</div>
-      <div class="pmap"><img data-dc="${b.join(',')}" alt="${t.name}">${hsBtns(t.parts,b,sel,'zone')}</div>
+      <div class="bmap">${hsBtns(t.parts,b,sel,'zone')}</div>
       <div class="row"><button class="btn ghost" data-act="zonenone" data-zone="${q.zone||0}">這一區沒有</button><button class="btn" data-act="zonedone" ${here.length?'':'disabled'}>好了${here.length?`（${here.length}）`:''}</button></div>`;
   } else if(q.type==='partmap'){ const sel=Array.isArray(v)?v:[], extra=q.front?['肚子（前面）','胸口（前面）','臉（前面）']:[];
-    ui=`${ZT.slice(0,3).map(t=>`<p class="zh">${esc(t.name)}</p><div class="pmap"><img data-dc="${t.box.join(',')}" alt="${esc(t.name)}">${hsBtns(t.parts,t.box,sel,'pz',q.key)}</div>`).join('')}
+    ui=`${ZT.slice(0,3).map(t=>`<p class="zh">${esc(t.name)}</p><div class="bmap">${hsBtns(t.parts,t.box,sel,'pz',q.key)}</div>`).join('')}
       ${extra.length?`<div class="opts grid">${extra.map(o=>{ const z='F-'+o, on=sel.includes(z); return `<button class="opt c" data-act="pz" data-q="${q.key}" data-z="${z}" aria-pressed="${on}">${o}</button>`; }).join('')}</div><p class="muted sm">在圖上畫出疤的形狀，下一版會做。</p>`:''}
       <div class="row"><button class="btn ghost" data-act="pznone" data-q="${q.key}">沒有</button><button class="btn" data-act="pzdone" ${sel.length?'':'disabled'}>好了${sel.length?`（${sel.length}）`:''}</button></div>`;
   } else if(q.type==='quadmap'){ const fb=fitBox(bodyBox(DEMO_LM,1e9,1e9),.6), mx=(DEMO_LM.shL[0]+DEMO_LM.shR[0]+DEMO_LM.hipL[0]+DEMO_LM.hipR[0])/4, hy=(DEMO_LM.hipL[1]+DEMO_LM.hipR[1])/2, X=(mx-fb[0])/(fb[2]-fb[0])*100, Y=(hy-fb[1])/(fb[3]-fb[1])*100;

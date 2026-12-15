@@ -32,6 +32,16 @@ function estimateMK(lm, E){ const Hb=Math.max(lm.heL[1],lm.heR[1])-Math.min(lm.e
     o['h1'+s]=[wr[0]-out*Hb*.006, wr[1]+Hb*.012,.5]; o['h2'+s]=[wr[0]-out*Hb*.007, wr[1]+Hb*.04,.5]; o['a1'+s]=[an[0], an[1]-Hb*.06,.5]; o['a2'+s]=[(an[0]+he[0])/2, he[1]-Hb*.03,.5]; o['hb'+s]=[he[0], he[1]+Hb*.008,.5]; }); return o; }
 // ---------- v2.0 身體輪廓（MediaPipe 分割遮罩，只在瀏覽器裡）----------
 let SEG=null; // {w,h,m:Uint8Array, edge:canvas}
+// 導向濾波（guided filter）：用照片本身的邊緣把模型的粗遮罩修貼身，輪廓才不會往外膨脹
+function guidedRefine(f, cvs){ const w=cvs.width, h=cvs.height, d=cvs.getContext('2d').getImageData(0,0,w,h).data, N=w*h, I=new Float32Array(N);
+  for(let i=0;i<N;i++) I[i]=(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)/255;
+  const r=Math.max(4,Math.round(Math.max(w,h)/220)), eps=.0008;
+  const box=src=>{ const S=new Float64Array((w+1)*(h+1)); for(let y=0;y<h;y++){ let row=0; for(let x=0;x<w;x++){ row+=src[y*w+x]; S[(y+1)*(w+1)+x+1]=S[y*(w+1)+x+1]+row; } }
+    const o=new Float32Array(N); for(let y=0;y<h;y++){ const y0=Math.max(0,y-r), y1=Math.min(h,y+r+1); for(let x=0;x<w;x++){ const x0=Math.max(0,x-r), x1=Math.min(w,x+r+1); o[y*w+x]=(S[y1*(w+1)+x1]-S[y0*(w+1)+x1]-S[y1*(w+1)+x0]+S[y0*(w+1)+x0])/((x1-x0)*(y1-y0)); } } return o; };
+  const II=new Float32Array(N), Ip=new Float32Array(N); for(let i=0;i<N;i++){ II[i]=I[i]*I[i]; Ip[i]=I[i]*f[i]; }
+  const mI=box(I), mp=box(f), mII=box(II), mIp=box(Ip), A=new Float32Array(N), B=new Float32Array(N);
+  for(let i=0;i<N;i++){ const v=mII[i]-mI[i]*mI[i], c=mIp[i]-mI[i]*mp[i]; A[i]=c/(v+eps); B[i]=mp[i]-A[i]*mI[i]; }
+  const mA=box(A), mB=box(B), q=new Float32Array(N); for(let i=0;i<N;i++) q[i]=Math.max(0,Math.min(1,mA[i]*I[i]+mB[i])); return q; }
 function setSeg(seg){ SEG=seg; if(seg&&!seg.lines) seg.lines=contourLines(seg); }
 // 從模型的柔和遮罩（0~1）用 marching squares 找 0.5 的等高線，得到次像素精度、平滑的輪廓線段
 function contourLines(seg){ const {w,h}=seg, f=seg.f||Float32Array.from(seg.m), T=.5, out=[]; const v=(x,y)=>f[y*w+x];
@@ -40,9 +50,10 @@ function contourLines(seg){ const {w,h}=seg, f=seg.f||Float32Array.from(seg.m), 
     const S={1:[left,bot],2:[bot,right],3:[left,right],4:[top,right],5:[left,top,bot,right],6:[top,bot],7:[left,top],8:[left,top],9:[top,bot],10:[left,bot,top,right],11:[top,right],12:[left,right],13:[bot,right],14:[left,bot]}[k];
     for(let i=0;i<S.length;i+=2) out.push(S[i][0],S[i][1],S[i+1][0],S[i+1][1]); }
   return new Float32Array(out); }
+let cv_css_w=0;
 function drawContour(g, x0, y0, sc, W, H){ if(!SEG||!SEG.lines) return; const L=SEG.lines, path=new Path2D(), x1=x0+W/sc, y1=y0+H/sc;
   for(let i=0;i<L.length;i+=4){ const ax=L[i],ay=L[i+1]; if(ax<x0-2||ax>x1+2||ay<y0-2||ay>y1+2) continue; path.moveTo((ax-x0)*sc,(ay-y0)*sc); path.lineTo((L[i+2]-x0)*sc,(L[i+3]-y0)*sc); }
-  g.save(); g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='rgba(20,14,10,.6)'; g.lineWidth=Math.max(5,W/120); g.stroke(path); g.strokeStyle='#ffe14d'; g.lineWidth=Math.max(2.5,W/260); g.stroke(path); g.restore(); }
+  g.save(); g.lineCap='round'; g.lineJoin='round'; const px=Math.max(1,W/(cv_css_w||W)); g.strokeStyle='rgba(20,14,10,.35)'; g.lineWidth=3.2*px; g.stroke(path); g.strokeStyle='#ffd84a'; g.lineWidth=1.6*px; g.stroke(path); g.restore(); }
 const segAt=(x,y)=>{ if(!SEG) return 0; x=Math.round(x); y=Math.round(y); return x<0||y<0||x>=SEG.w||y>=SEG.h?0:SEG.m[y*SEG.w+x]; };
 function edgeScan(p, dir, max){ if(!SEG||!segAt(p[0],p[1])) return null; for(let t=1;t<max;t++){ const x=p[0]+dir[0]*t, y=p[1]+dir[1]*t; if(!segAt(x,y)) return [x-dir[0],y-dir[1],1]; } return null; }
 function across(p, axis, max){ const n=Math.hypot(axis[0],axis[1])||1, u=[-axis[1]/n, axis[0]/n], a=edgeScan(p,u,max), b=edgeScan(p,[-u[0],-u[1]],max); return a&&b?[a,b]:null; }
@@ -78,7 +89,7 @@ function gradeMeasure(M, mz){ const g={}, side={L:'左',R:'右'};
   return g; }
 const PT_DESC = [['ear','耳','耳朵的中間'],['sh','肩','手臂接到身體的關節（不是肩膀最高點）'],['wr','手腕','手腕最細的地方'],['idx','手指','食指的指尖'],['hip','屁股','屁股兩側、大腿接到身體的地方'],['kn','膝','膝蓋正中間'],['an','腳踝','腳踝骨的中間'],['he','腳跟','腳跟最後面、貼地的地方']];
 const HOTSPOTS = [['頭頸',45.5,19.5,55.5,19.8],['肩膀',38.5,24.5,61.8,25.6],['上背',43,31.5,57.5,31.8],['手肘手腕',33.5,46,67.5,46.8],['腰',43.5,42.5,57,42.8],['屁股',43,53.5,56.5,53.8],['膝蓋',40.7,70,57.3,70.6],['腳踝腳跟',39,90.5,58.5,90.5]];
-const PART_UP = ['頭','頸胸椎','胸椎','頸','上臂','頭頸','肩膀','上背','手肘','手腕','手肘手腕'], PART_DOWN = ['腰','腰椎','髖','臀','薦尾椎','大腿','膝蓋','小腿','腳','屁股','腳踝腳跟'];
+const PART_UP = ['頭','頸胸椎','胸椎','頸','上臂','前臂','手腕手掌','頭頸','肩膀','上背','手肘','手腕','手肘手腕'], PART_DOWN = ['腰','腰椎','髖','臀','薦尾椎','大腿','膝蓋','小腿','腳','屁股','腳踝腳跟'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function ls(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
@@ -223,7 +234,7 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>re
 async function fileToCanvas(file){ const im=await imgFromSrc(URL.createObjectURL(file)), scale=Math.min(1,2000/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*scale); c.height=Math.round(im.height*scale); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c; }
 async function detect(c){
   try{ const pose=await withTimeout(getPose(),45000), out=pose.detect(c), p=out.landmarks&&out.landmarks[0]; if(!p) throw new Error('no person');
-    let seg=null; try{ const mk=out.segmentationMasks&&out.segmentationMasks[0]; if(mk){ const f=mk.getAsFloat32Array(), m=new Uint8Array(f.length); for(let i=0;i<f.length;i++) m[i]=f[i]>.5?1:0; seg={w:mk.width,h:mk.height,m,f:new Float32Array(f)}; mk.close&&mk.close(); } }catch(e){}
+    let seg=null; try{ const mk=out.segmentationMasks&&out.segmentationMasks[0]; if(mk){ const f=mk.getAsFloat32Array(), m=new Uint8Array(f.length); for(let i=0;i<f.length;i++) m[i]=f[i]>.5?1:0; let ff=new Float32Array(f); if(mk.width===c.width&&mk.height===c.height){ try{ ff=guidedRefine(ff,c); for(let i=0;i<ff.length;i++) m[i]=ff[i]>.5?1:0; }catch(e){} } seg={w:mk.width,h:mk.height,m,f:ff}; mk.close&&mk.close(); } }catch(e){}
     const P=i=>[p[i].x*c.width,p[i].y*c.height,p[i].visibility??1], pair=(a,b)=>{ const A=P(a),B=P(b); return A[0]<=B[0]?[A,B]:[B,A]; };
     const [toeL,toeR]=pair(31,32), [hL0,hR0]=pair(29,30), ang=(t,h)=>Math.atan2(t[0]-h[0], Math.max(1,h[1]-t[1]))*180/Math.PI, outL=-ang(toeL,hL0), outR=ang(toeR,hR0), fv=Math.min(toeL[2],toeR[2],hL0[2],hR0[2]);
     const [elL,elR]=pair(13,14), [pkL,pkR]=pair(17,18), [ixL,ixR]=pair(19,20);
@@ -243,8 +254,8 @@ function drawPointsOn(cv, img, lm, onDrag, part='all', zoom=1, show=[]){
   let base=grp?groupBox(lm,grp.concat(show)):fitBox(bodyBox(lm,1e9,1e9),.6), bw=base[2]-base[0], bh=base[3]-base[1];
   let cx=(base[0]+base[2])/2, cy=(base[1]+base[3])/2; if(zoom>1&&st.sel&&lm[st.sel]){ cx=lm[st.sel][0]; cy=lm[st.sel][1]; } cx+=st.pan[0]; cy+=st.pan[1];
   const hw=bw/2/zoom, hh=bh/2/zoom, x0=cx-hw, y0=cy-hh, x1=cx+hw, y1=cy+hh;
-  const cssW=(cv.parentElement&&cv.parentElement.clientWidth)||360, dpr=Math.min(3,window.devicePixelRatio||1), W=Math.round(cssW*dpr), sc=W/(x1-x0), H=Math.round((y1-y0)*sc);
-  cv.width=W; cv.height=H; cv.style.width='100%'; const g=cv.getContext('2d'); g.imageSmoothingQuality='high'; drawCrop(g,img,[x0,y0,x1,y1],W,H);
+  const boxW=(cv.parentElement&&cv.parentElement.clientWidth)||360, maxH=Math.min(innerHeight*.56,560), asp=(y1-y0)/(x1-x0), cssW=Math.min(boxW, maxH/asp), dpr=Math.min(3,window.devicePixelRatio||1), W=Math.round(cssW*dpr), sc=W/(x1-x0), H=Math.round((y1-y0)*sc);
+  cv_css_w=cssW; cv.width=W; cv.height=H; cv.style.width=cssW+'px'; cv.style.height=(cssW*asp)+'px'; const g=cv.getContext('2d'); g.imageSmoothingQuality='high'; drawCrop(g,img,[x0,y0,x1,y1],W,H);
   drawContour(g,x0,y0,sc,W,H);
   const P=k=>[(lm[k][0]-x0)*sc,(lm[k][1]-y0)*sc], r=Math.max(5*dpr,W/90);
   g.lineWidth=Math.max(2,W/300); drawMLines(g,(p)=>[(p[0]-x0)*sc,(p[1]-y0)*sc],lm,grp?grp.concat(show):['tw'],W);
