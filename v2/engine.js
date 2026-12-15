@@ -32,8 +32,17 @@ function estimateMK(lm, E){ const Hb=Math.max(lm.heL[1],lm.heR[1])-Math.min(lm.e
     o['h1'+s]=[wr[0]-out*Hb*.006, wr[1]+Hb*.012,.5]; o['h2'+s]=[wr[0]-out*Hb*.007, wr[1]+Hb*.04,.5]; o['a1'+s]=[an[0], an[1]-Hb*.06,.5]; o['a2'+s]=[(an[0]+he[0])/2, he[1]-Hb*.03,.5]; o['hb'+s]=[he[0], he[1]+Hb*.008,.5]; }); return o; }
 // ---------- v2.0 身體輪廓（MediaPipe 分割遮罩，只在瀏覽器裡）----------
 let SEG=null; // {w,h,m:Uint8Array, edge:canvas}
-function setSeg(seg){ SEG=seg; if(seg&&!seg.edge){ const {w,h,m}=seg, c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'), id=g.createImageData(w,h), d=id.data, at=(x,y)=>x<0||y<0||x>=w||y>=h?0:m[y*w+x];
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const v=m[y*w+x]; if(v&&(!at(x-2,y)||!at(x+2,y)||!at(x,y-2)||!at(x,y+2))){ const i=(y*w+x)*4; d[i]=255; d[i+1]=255; d[i+2]=255; d[i+3]=235; } } g.putImageData(id,0,0); seg.edge=c; } }
+function setSeg(seg){ SEG=seg; if(seg&&!seg.lines) seg.lines=contourLines(seg); }
+// 從模型的柔和遮罩（0~1）用 marching squares 找 0.5 的等高線，得到次像素精度、平滑的輪廓線段
+function contourLines(seg){ const {w,h}=seg, f=seg.f||Float32Array.from(seg.m), T=.5, out=[]; const v=(x,y)=>f[y*w+x];
+  for(let y=0;y<h-1;y++) for(let x=0;x<w-1;x++){ const a=v(x,y),b=v(x+1,y),c=v(x+1,y+1),d=v(x,y+1), k=(a>T?8:0)|(b>T?4:0)|(c>T?2:0)|(d>T?1:0); if(k===0||k===15) continue;
+    const top=[x+(T-a)/(b-a),y], right=[x+1,y+(T-b)/(c-b)], bot=[x+(T-d)/(c-d),y+1], left=[x,y+(T-a)/(d-a)];
+    const S={1:[left,bot],2:[bot,right],3:[left,right],4:[top,right],5:[left,top,bot,right],6:[top,bot],7:[left,top],8:[left,top],9:[top,bot],10:[left,bot,top,right],11:[top,right],12:[left,right],13:[bot,right],14:[left,bot]}[k];
+    for(let i=0;i<S.length;i+=2) out.push(S[i][0],S[i][1],S[i+1][0],S[i+1][1]); }
+  return new Float32Array(out); }
+function drawContour(g, x0, y0, sc, W, H){ if(!SEG||!SEG.lines) return; const L=SEG.lines, path=new Path2D(), x1=x0+W/sc, y1=y0+H/sc;
+  for(let i=0;i<L.length;i+=4){ const ax=L[i],ay=L[i+1]; if(ax<x0-2||ax>x1+2||ay<y0-2||ay>y1+2) continue; path.moveTo((ax-x0)*sc,(ay-y0)*sc); path.lineTo((L[i+2]-x0)*sc,(L[i+3]-y0)*sc); }
+  g.save(); g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='rgba(20,14,10,.6)'; g.lineWidth=Math.max(5,W/120); g.stroke(path); g.strokeStyle='#ffe14d'; g.lineWidth=Math.max(2.5,W/260); g.stroke(path); g.restore(); }
 const segAt=(x,y)=>{ if(!SEG) return 0; x=Math.round(x); y=Math.round(y); return x<0||y<0||x>=SEG.w||y>=SEG.h?0:SEG.m[y*SEG.w+x]; };
 function edgeScan(p, dir, max){ if(!SEG||!segAt(p[0],p[1])) return null; for(let t=1;t<max;t++){ const x=p[0]+dir[0]*t, y=p[1]+dir[1]*t; if(!segAt(x,y)) return [x-dir[0],y-dir[1],1]; } return null; }
 function across(p, axis, max){ const n=Math.hypot(axis[0],axis[1])||1, u=[-axis[1]/n, axis[0]/n], a=edgeScan(p,u,max), b=edgeScan(p,[-u[0],-u[1]],max); return a&&b?[a,b]:null; }
@@ -69,7 +78,7 @@ function gradeMeasure(M, mz){ const g={}, side={L:'左',R:'右'};
   return g; }
 const PT_DESC = [['ear','耳','耳朵的中間'],['sh','肩','手臂接到身體的關節（不是肩膀最高點）'],['wr','手腕','手腕最細的地方'],['idx','手指','食指的指尖'],['hip','屁股','屁股兩側、大腿接到身體的地方'],['kn','膝','膝蓋正中間'],['an','腳踝','腳踝骨的中間'],['he','腳跟','腳跟最後面、貼地的地方']];
 const HOTSPOTS = [['頭頸',45.5,19.5,55.5,19.8],['肩膀',38.5,24.5,61.8,25.6],['上背',43,31.5,57.5,31.8],['手肘手腕',33.5,46,67.5,46.8],['腰',43.5,42.5,57,42.8],['屁股',43,53.5,56.5,53.8],['膝蓋',40.7,70,57.3,70.6],['腳踝腳跟',39,90.5,58.5,90.5]];
-const PART_UP = ['頭','頸胸椎','頭頸','肩膀','上背','手肘','手腕','手肘手腕'], PART_DOWN = ['腰','腰椎','髖','臀','薦尾椎','大腿','膝蓋','小腿','腳','屁股','腳踝腳跟'];
+const PART_UP = ['頭','頸胸椎','胸椎','頸','上臂','頭頸','肩膀','上背','手肘','手腕','手肘手腕'], PART_DOWN = ['腰','腰椎','髖','臀','薦尾椎','大腿','膝蓋','小腿','腳','屁股','腳踝腳跟'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function ls(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
@@ -211,10 +220,10 @@ function getPose(){ if(poseP) return poseP; poseP=(async()=>{ const V='https://c
   const b64=(await (await fetch(new URL('../mp/pose_model_b64.txt',location.href).href)).text()).replace(/\s/g,''); const bin=atob(b64), buf=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
   return vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numPoses:1,outputSegmentationMasks:true}); })(); return poseP; }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
-async function fileToCanvas(file){ const im=await imgFromSrc(URL.createObjectURL(file)), scale=Math.min(1,1400/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*scale); c.height=Math.round(im.height*scale); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c; }
+async function fileToCanvas(file){ const im=await imgFromSrc(URL.createObjectURL(file)), scale=Math.min(1,2000/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*scale); c.height=Math.round(im.height*scale); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c; }
 async function detect(c){
   try{ const pose=await withTimeout(getPose(),45000), out=pose.detect(c), p=out.landmarks&&out.landmarks[0]; if(!p) throw new Error('no person');
-    let seg=null; try{ const mk=out.segmentationMasks&&out.segmentationMasks[0]; if(mk){ const f=mk.getAsFloat32Array(), m=new Uint8Array(f.length); for(let i=0;i<f.length;i++) m[i]=f[i]>.5?1:0; seg={w:mk.width,h:mk.height,m}; mk.close&&mk.close(); } }catch(e){}
+    let seg=null; try{ const mk=out.segmentationMasks&&out.segmentationMasks[0]; if(mk){ const f=mk.getAsFloat32Array(), m=new Uint8Array(f.length); for(let i=0;i<f.length;i++) m[i]=f[i]>.5?1:0; seg={w:mk.width,h:mk.height,m,f:new Float32Array(f)}; mk.close&&mk.close(); } }catch(e){}
     const P=i=>[p[i].x*c.width,p[i].y*c.height,p[i].visibility??1], pair=(a,b)=>{ const A=P(a),B=P(b); return A[0]<=B[0]?[A,B]:[B,A]; };
     const [toeL,toeR]=pair(31,32), [hL0,hR0]=pair(29,30), ang=(t,h)=>Math.atan2(t[0]-h[0], Math.max(1,h[1]-t[1]))*180/Math.PI, outL=-ang(toeL,hL0), outR=ang(toeR,hR0), fv=Math.min(toeL[2],toeR[2],hL0[2],hR0[2]);
     const [elL,elR]=pair(13,14), [pkL,pkR]=pair(17,18), [ixL,ixR]=pair(19,20);
@@ -226,27 +235,36 @@ async function detect(c){
 }
 function groupBox(lm, keys){ const ks=keys.flatMap(k=>[k+'L',k+'R']), Hb=Math.max(lm.heL[1],lm.heR[1])-Math.min(lm.earL[1],lm.earR[1]), xs=ks.map(k=>lm[k][0]), ys=ks.map(k=>lm[k][1]), pad=Hb*.06, px=Hb*.12;
   return fitBox([Math.min(...xs)-px, Math.min(...ys)-pad, Math.max(...xs)+px, Math.max(...ys)+pad], 1.15); }
+// v2.0 點位編輯：畫布用螢幕實際解析度、放大以選到的點為中心、拖曳時顯示放大鏡、放大後可以拖背景平移
 function drawPointsOn(cv, img, lm, onDrag, part='all', zoom=1, show=[]){
   const grp=Array.isArray(part)&&part.length?part:null, KEYS=grp?Object.keys(lm).filter(k=>grp.includes(k.replace(/[LR]$/,''))):[];
   if(SEG) deriveMK(lm);
-  let box=grp?groupBox(lm,grp.concat(show)):partBox(lm,'all'); if(zoom>1){ const cxb=(box[0]+box[2])/2, cyb=(box[1]+box[3])/2, hw=(box[2]-box[0])/2/zoom, hh=(box[3]-box[1])/2/zoom; box=[cxb-hw,cyb-hh,cxb+hw,cyb+hh]; }
-  const [x0,y0,x1,y1]=box, W=Math.min(1000, Math.round(x1-x0)), sc=W/(x1-x0), H=Math.round((y1-y0)*sc); cv.width=W; cv.height=H; const g=cv.getContext('2d'); drawCrop(g,img,box,W,H);
-  const P=k=>[(lm[k][0]-x0)*sc,(lm[k][1]-y0)*sc], r=Math.max(4,W/120);
-  if(SEG&&SEG.edge){ g.globalAlpha=.9; g.drawImage(SEG.edge, x0,y0,x1-x0,y1-y0, 0,0,W,H); g.globalAlpha=1; }
-  g.lineWidth=Math.max(2,W/300); g.strokeStyle='rgba(122,86,56,.85)';
-  drawMLines(g,(p)=>[(p[0]-x0)*sc,(p[1]-y0)*sc],lm,grp?grp.concat(show):['tw'],W);
-  if(!grp){ if(lm.twL&&lm.stL){ const a=P('twL'), sx=((lm.stL[0]+lm.stR[0])/2-x0)*sc, sy=((lm.stL[1]+lm.stR[1])/2-y0)*sc; g.setLineDash([6,6]); g.strokeStyle='#e7b86f'; g.lineWidth=2; g.beginPath(); g.moveTo(sx,sy); g.lineTo(a[0],a[1]); g.stroke(); g.setLineDash([]); } return; }
-  show.forEach(k=>['L','R'].forEach(sd=>{ const q=lm[k+sd]; if(!q) return; const [x,y]=P(k+sd); g.beginPath(); g.arc(x,y,Math.max(3,W/160),0,7); g.fillStyle='#7fb0de'; g.fill(); }));
-  const fs=Math.round(W/(grp?36:part==='all'?16:20)); g.font=`500 ${fs}px "Noto Sans TC",sans-serif`;
-  const LB=[]; KEYS.forEach(k=>{ const [x,y]=P(k), v=lm[k][2]; if(x<-r||y<-r||x>W+r||y>H+r) return; const col=v<.5?'#b1463a':'#c0392b'; if(grp){ g.strokeStyle='rgba(255,255,255,.95)'; g.lineWidth=Math.max(1,W/700); g.beginPath(); g.moveTo(x-r*3,y); g.lineTo(x-r*1.4,y); g.moveTo(x+r*1.4,y); g.lineTo(x+r*3,y); g.moveTo(x,y-r*3); g.lineTo(x,y-r*1.4); g.moveTo(x,y+r*1.4); g.lineTo(x,y+r*3); g.stroke(); g.beginPath(); g.arc(x,y,r,0,7); g.fillStyle=col; g.fill(); g.lineWidth=Math.max(1.5,W/400); g.strokeStyle='#fff'; g.stroke(); } else { g.beginPath(); g.arc(x,y,r,0,7); g.fillStyle=col; g.fill(); g.lineWidth=3; g.strokeStyle='#fff'; g.stroke(); }
-    const nm=grp?String(grp.indexOf(k.replace(/[LR]$/,''))+1):PT_NAME[k.replace(/[LR]$/,'')], left=k.endsWith('L'), tw=g.measureText(nm).width; const off=grp?r+W/40:r+10; let tx=left?x-off-tw:x+off; if(tx<6||tx+tw>W-6) tx=left?x+off:x-off-tw; LB.push({x,y,ly:y,tx,tw,nm,side:tx<x}); });
-  [true,false].forEach(sd=>{ const L=LB.filter(b=>b.side===sd).sort((a,b)=>a.y-b.y), gap=fs*1.5; for(let it=0;it<4;it++) for(let q=1;q<L.length;q++){ const d=L[q].ly-L[q-1].ly; if(d<gap){ const m=(gap-d)/2; L[q-1].ly-=m; L[q].ly+=m; } } });
-  LB.forEach(b=>{ if(grp||Math.abs(b.ly-b.y)>3){ g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=2; g.beginPath(); g.moveTo(b.x,b.y); g.lineTo(b.side?b.tx+b.tw+5:b.tx-5,b.ly); g.stroke(); }
-    g.font=`500 ${fs}px "Noto Sans TC",sans-serif`;
-    if(grp){ const rr=fs*.68, cx=b.tx+b.tw/2; g.beginPath(); g.arc(cx,b.ly,rr,0,7); g.fillStyle='#7a5638'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); g.fillStyle='#fff'; g.textAlign='center'; g.fillText(b.nm,cx,b.ly+fs*.36); g.textAlign='left'; } else { g.fillStyle='rgba(43,32,24,.78)'; g.fillRect(b.tx-5,b.ly-fs*.72,b.tw+10,fs*1.36); g.fillStyle='#fff'; g.fillText(b.nm,b.tx,b.ly+fs*.38); } });
-  if(!onDrag) return; let drag=null; const pos=ev=>{ const b=cv.getBoundingClientRect(); return [x0+(ev.clientX-b.left)*(x1-x0)/b.width, y0+(ev.clientY-b.top)*(y1-y0)/b.height, (x1-x0)/b.width]; };
-  cv.onpointerdown=ev=>{ const [x,y,s]=pos(ev); let best=null,bd=1e9; KEYS.forEach(k=>{ const d=Math.hypot(lm[k][0]-x,lm[k][1]-y); if(d<bd){bd=d;best=k;} }); if(bd<44*s){ drag=best; cv.setPointerCapture(ev.pointerId); ev.preventDefault(); } };
-  cv.onpointermove=ev=>{ if(!drag) return; const [x,y]=pos(ev); lm[drag]=[x,y,1]; drawPointsOn(cv,img,lm,null,part,zoom,show); }; cv.onpointerup=()=>{ if(drag){ drag=null; onDrag&&onDrag(); } };
+  const PST=window._PST||(window._PST={}), st=PST[String(part)]||(PST[String(part)]={sel:KEYS[0]||null,pan:[0,0]}); if(zoom<=1) st.pan=[0,0];
+  let base=grp?groupBox(lm,grp.concat(show)):fitBox(bodyBox(lm,1e9,1e9),.6), bw=base[2]-base[0], bh=base[3]-base[1];
+  let cx=(base[0]+base[2])/2, cy=(base[1]+base[3])/2; if(zoom>1&&st.sel&&lm[st.sel]){ cx=lm[st.sel][0]; cy=lm[st.sel][1]; } cx+=st.pan[0]; cy+=st.pan[1];
+  const hw=bw/2/zoom, hh=bh/2/zoom, x0=cx-hw, y0=cy-hh, x1=cx+hw, y1=cy+hh;
+  const cssW=(cv.parentElement&&cv.parentElement.clientWidth)||360, dpr=Math.min(3,window.devicePixelRatio||1), W=Math.round(cssW*dpr), sc=W/(x1-x0), H=Math.round((y1-y0)*sc);
+  cv.width=W; cv.height=H; cv.style.width='100%'; const g=cv.getContext('2d'); g.imageSmoothingQuality='high'; drawCrop(g,img,[x0,y0,x1,y1],W,H);
+  drawContour(g,x0,y0,sc,W,H);
+  const P=k=>[(lm[k][0]-x0)*sc,(lm[k][1]-y0)*sc], r=Math.max(5*dpr,W/90);
+  g.lineWidth=Math.max(2,W/300); drawMLines(g,(p)=>[(p[0]-x0)*sc,(p[1]-y0)*sc],lm,grp?grp.concat(show):['tw'],W);
+  if(!grp){ if(lm.twL&&lm.stL){ const a=P('twL'), sx=((lm.stL[0]+lm.stR[0])/2-x0)*sc, sy=((lm.stL[1]+lm.stR[1])/2-y0)*sc; g.setLineDash([8*dpr,6*dpr]); g.strokeStyle='#7fd0ff'; g.lineWidth=2.5*dpr; g.beginPath(); g.moveTo(sx,sy); g.lineTo(a[0],a[1]); g.stroke(); g.setLineDash([]); } return; }
+  show.forEach(k=>['L','R'].forEach(sd=>{ if(!lm[k+sd]) return; const [x,y]=P(k+sd); g.beginPath(); g.arc(x,y,r*.7,0,7); g.fillStyle='#4fa3e0'; g.fill(); g.lineWidth=1.5*dpr; g.strokeStyle='#fff'; g.stroke(); }));
+  const dot=(k,big)=>{ const [x,y]=P(k), rr=big?r*1.25:r; g.strokeStyle='rgba(255,255,255,.95)'; g.lineWidth=1.2*dpr; g.beginPath(); g.moveTo(x-rr*2.6,y); g.lineTo(x-rr*1.3,y); g.moveTo(x+rr*1.3,y); g.lineTo(x+rr*2.6,y); g.moveTo(x,y-rr*2.6); g.lineTo(x,y-rr*1.3); g.moveTo(x,y+rr*1.3); g.lineTo(x,y+rr*2.6); g.stroke();
+    g.beginPath(); g.arc(x,y,rr,0,7); g.fillStyle=k===st.sel?'#e8442f':'#c0392b'; g.fill(); g.lineWidth=(k===st.sel?2.5:1.5)*dpr; g.strokeStyle='#fff'; g.stroke();
+    const n=String(grp.indexOf(k.replace(/[LR]$/,''))+1); g.font=`600 ${Math.round(r*1.25)}px "Noto Sans TC",sans-serif`; g.textAlign='center'; g.textBaseline='middle'; const tx=x+(k.endsWith('L')?-1:1)*rr*3.4; g.fillStyle='rgba(43,32,24,.85)'; g.beginPath(); g.arc(tx,y,r*1.05,0,7); g.fill(); g.fillStyle='#fff'; g.fillText(n,tx,y+1); g.textAlign='left'; g.textBaseline='alphabetic'; };
+  KEYS.forEach(k=>{ const [x,y]=P(k); if(x<-r||y<-r||x>W+r||y>H+r) return; dot(k,false); });
+  if(st.drag&&st.lp){ const [px,py]=P(st.drag), R0=Math.round(W*.2), M=3, lx=px<W/2?W-R0-10*dpr:R0+10*dpr, ly=R0+10*dpr;
+    g.save(); g.beginPath(); g.arc(lx,ly,R0,0,7); g.clip(); const s2=sc*M, sx0=lm[st.drag][0]-R0/s2, sy0=lm[st.drag][1]-R0/s2; drawCrop(g,img,[sx0,sy0,sx0+2*R0/s2,sy0+2*R0/s2],2*R0,2*R0,'#e9e3da'); g.restore();
+    g.save(); g.beginPath(); g.arc(lx,ly,R0,0,7); g.clip(); g.translate(lx-R0,ly-R0); drawContour(g,sx0,sy0,s2,2*R0,2*R0); g.restore();
+    g.strokeStyle='#fff'; g.lineWidth=3*dpr; g.beginPath(); g.arc(lx,ly,R0,0,7); g.stroke(); g.strokeStyle='#e8442f'; g.lineWidth=1.5*dpr; g.beginPath(); g.moveTo(lx-R0*.35,ly); g.lineTo(lx+R0*.35,ly); g.moveTo(lx,ly-R0*.35); g.lineTo(lx,ly+R0*.35); g.stroke(); }
+  if(!onDrag) return;
+  const pos=ev=>{ const b=cv.getBoundingClientRect(); return [x0+(ev.clientX-b.left)*(x1-x0)/b.width, y0+(ev.clientY-b.top)*(y1-y0)/b.height, (x1-x0)/b.width]; };
+  const redraw=()=>drawPointsOn(cv,img,lm,onDrag,part,zoom,show);
+  cv.onpointerdown=ev=>{ const [x,y,s]=pos(ev); let best=null,bd=1e9; KEYS.forEach(k=>{ const d=Math.hypot(lm[k][0]-x,lm[k][1]-y); if(d<bd){bd=d;best=k;} });
+    cv.setPointerCapture(ev.pointerId); ev.preventDefault(); if(best&&bd<36*s){ st.drag=best; st.sel=best; st.off=[lm[best][0]-x,lm[best][1]-y]; st.lp=true; } else { st.panFrom=[ev.clientX,ev.clientY,st.pan[0],st.pan[1],s]; } redraw(); };
+  cv.onpointermove=ev=>{ if(st.drag){ const [x,y]=pos(ev); lm[st.drag]=[x+st.off[0],y+st.off[1],1]; redraw(); } else if(st.panFrom&&zoom>1){ const [a,b,p0,p1,s]=st.panFrom; st.pan=[p0-(ev.clientX-a)*s, p1-(ev.clientY-b)*s]; redraw(); } };
+  cv.onpointerup=cv.onpointercancel=()=>{ const was=st.drag; st.drag=null; st.lp=false; st.panFrom=null; redraw(); if(was) onDrag&&onDrag(); };
 }
 
 // ---------- 後端與使用紀錄 ----------

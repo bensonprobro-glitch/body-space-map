@@ -125,6 +125,22 @@ p.hint{font-size:18px;margin:2px 0}
 .axfin .plus{font-size:24px;color:var(--brown);text-align:center}
 .dref{position:relative;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;align-items:start}.dref figure{margin:0}.dref img{width:100%;display:block;border-radius:6px}.dref figcaption{font-size:12.5px;text-align:center;color:var(--ink);margin-top:4px}.dcalls{display:flex;flex-direction:column;justify-content:space-between;position:relative;z-index:1}.dc{border:1.5px solid var(--brown);border-radius:8px;padding:3px 7px;font-size:12.5px;line-height:1.35;background:var(--paper);color:var(--ink)}.dline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--brown);fill:var(--brown);stroke-width:1.5}.dpill{margin:10px auto 0;text-align:center;background:var(--soft);border-radius:999px;padding:7px 14px;font-size:15px;color:var(--ink)}.zoom{margin:12px 0 4px}.zoom img{width:100%;height:130px;object-fit:cover;object-position:50% 48%;border-radius:6px;display:block}.zoom figcaption{font-size:15px;color:var(--ink);margin-top:6px;text-align:center}
 /* v2.0 */
+.pmap{position:relative}.pmap svg.rg{position:absolute;inset:0;width:100%;height:100%}
+svg.rg path{fill:rgba(255,255,255,.07);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer;transition:fill .2s}
+svg.rg path.mid{stroke-dasharray:4 3}
+svg.rg path:hover{fill:rgba(241,217,179,.3)}
+svg.rg path.on{fill:rgba(122,86,56,.62);stroke:#f1d9b3;stroke-width:3}
+svg.rg text{fill:#fff;font-family:var(--fs),serif;font-weight:600;paint-order:stroke;stroke:rgba(43,32,24,.75);stroke-width:3px;pointer-events:none;letter-spacing:.02em}
+svg.rg text.on{fill:#f1d9b3}
+.phonemock{width:min(210px,52vw);aspect-ratio:9/19;margin:6px auto;border:9px solid #1d1a17;border-radius:30px;overflow:hidden;position:relative;background:#000;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.phonemock img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;display:block}
+.phonemock .bar{position:absolute;left:10%;right:10%;bottom:7%;height:4px;background:rgba(255,255,255,.45);border-radius:2px}.phonemock .bar i{position:absolute;left:0;top:0;bottom:0;width:46%;background:#fff;border-radius:2px}.phonemock .bar b{position:absolute;left:46%;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff}
+.phonemock .snap{position:absolute;inset:0;border:3px solid #fff;animation:snap 2.4s infinite}.phonemock .lab{position:absolute;top:6%;left:50%;transform:translateX(-50%);background:rgba(192,57,43,.92);color:#fff;font-size:13px;padding:3px 10px;border-radius:99px;white-space:nowrap}
+@keyframes snap{0%,70%{opacity:0}75%{opacity:1;background:rgba(255,255,255,.55)}100%{opacity:0}}
+.lvwrap{position:relative}.lvwrap .grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,rgba(231,184,111,.9) 1.5px,transparent 1.5px),linear-gradient(to bottom,rgba(231,184,111,.55) 1px,transparent 1px);background-size:16.66% 100%,100% 12.5%}
+.lvctl{display:flex;align-items:center;gap:8px}.lvctl input{flex:1;accent-color:var(--brown)}.lvctl .opt{flex:none;padding:6px 12px;font-size:18px}
+.m1close{display:grid;grid-template-columns:1fr 1fr;gap:8px}.m1close figure{margin:0}.m1close img{width:100%;border-radius:6px;display:block}.m1close figcaption{font-size:14px;line-height:1.45;margin-top:4px}.m1close figure.bad figcaption{color:#a8553a}
+
 .axname.long{font-size:30px!important;writing-mode:horizontal-tb!important;letter-spacing:.05em}
 .zh{margin:6px 0 2px;font-family:var(--fs);color:var(--brown);font-size:17px}
 .hs2.mid span{background:rgba(70,92,110,.88)}
@@ -146,15 +162,18 @@ details.why p{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.6}
 <button class="fab" id="fab" data-act="report">回報</button>
 <script src="config.js"></script>
 <script src="engine.js"></script>
+<script src="regions.js"></script>
 <script>
 const {cfg:CFG, preview:PREVIEW} = loadCfg();
 const PTS = (CFG.sources.points||[]).filter(p=>p.enabled), LV = CFG.explain.levels, TRIAL = /[?&]trial=1/.test(location.search);
 const QS = CFG.sources.questions.filter(q=>q.enabled), MOVES = CFG.sources.moves.filter(m=>m.enabled), CMPS = CFG.sources.compares.filter(c=>c.enabled), EX = CFG.explain;
 const HP = [['頭',517,195,null,null],['頸胸椎',514,420,null,null],['頭頸',470,300,566,302],['肩膀',380,372,646,388],['上背',450,470,580,472],['手肘',346,612,660,622],['手腕',350,778,684,798],['腰',448,650,582,652],['腰椎',514,662,null,null],['髖',372,850,648,852],['臀',452,830,576,832],['薦尾椎',514,800,null,null],['大腿',432,975,592,980],['膝蓋',417,1075,587,1084],['小腿',410,1210,600,1212],['腳',399,1390,599,1390]];
-const ZT = [{name:'上半身', parts:['頭','頸胸椎','頭頸','肩膀','上背','手肘','手腕'], box:[250,110,790,830]},{name:'腰、臀、髖', parts:['腰','腰椎','髖','臀','薦尾椎'], box:[290,585,740,915]},{name:'腿和腳', parts:['大腿','膝蓋','小腿','腳'], box:[290,900,730,1480]},{name:'全身', parts:null, box:[200,110,830,1480]}];
+const ZT = [{name:'上半身', parts:['頭','頸','胸椎','肩膀','上背','上臂','手肘','手腕'], box:[250,90,790,880]},{name:'腰、臀、髖', parts:['腰','腰椎','髖','臀','薦尾椎'], box:[300,580,730,920]},{name:'腿和腳', parts:['大腿','膝蓋','小腿','腳'], box:[300,890,720,1490]},{name:'全身', parts:null, box:[200,110,830,1480]}];
 const ZLAB = z => z[0]==='C'?z.slice(2):(z[0]==='L'?'左':'右')+z.slice(2);
-const hsBtns = (parts, b, sel, act, q) => HP.filter(h=>!parts||parts.includes(h[0])).map(([n,lx,ly,rx,ry])=>(rx==null?[['C',lx,ly]]:[['L',lx,ly],['R',rx,ry]]).map(([sd,x,y])=>{ const z=sd+'-'+n, on=sel.includes(z);
-  return `<button class="hs2 ${on?'on':''} ${sd==='C'?'mid':''}" style="left:${((x-b[0])/(b[2]-b[0])*100).toFixed(1)}%;top:${((y-b[1])/(b[3]-b[1])*100).toFixed(1)}%" data-act="${act}" ${q?`data-q="${q}"`:''} data-z="${z}" aria-pressed="${on}"><span>${ZLAB(z)}</span></button>`; }).join('')).join('');
+const hsBtns = (parts, b, sel, act, q) => { const RG=window.REGIONS.parts, w=b[2]-b[0], h=b[3]-b[1], fs=Math.round(w/17);
+  const keys=Object.keys(RG).filter(k=>!parts||parts.includes(k.slice(2))).sort((a,c)=>RG[c].a-RG[a].a);
+  return `<svg class="rg" viewBox="${b[0]} ${b[1]} ${w} ${h}" preserveAspectRatio="none">${keys.map(k=>`<path d="${RG[k].d}" class="${sel.includes(k)?'on':''} ${k[0]==='C'?'mid':''}" data-act="${act}" ${q?`data-q="${q}"`:''} data-z="${k}"><title>${ZLAB(k)}</title></path>`).join('')}
+    ${keys.map(k=>{ const [x,y]=RG[k].c, on=sel.includes(k), vert=k[0]==='C'&&k!=='C-頭', lab=(on?'✓':'')+ZLAB(k), n=lab.length, f=Math.max(w/34, Math.min(fs, vert?RG[k].r*1.5:RG[k].r*2.6/n)); return `<text x="${x}" y="${y}" font-size="${f.toFixed(1)}" class="${on?'on':''}" text-anchor="middle" dominant-baseline="middle" ${vert?`writing-mode="vertical-rl"`:''}>${lab}</text>`; }).join('')}</svg>`; };
 const DC={}; async function fillDC(){ const els=document.querySelectorAll('img[data-dc]'); if(!els.length) return; await demoP; els.forEach(el=>{ const k=el.dataset.dc; if(!DC[k]){ const b=k.split(',').map(Number), W=Math.min(900,Math.round(b[2]-b[0])), H=Math.round(W*(b[3]-b[1])/(b[2]-b[0])), c=document.createElement('canvas'); c.width=W; c.height=H; drawCrop(c.getContext('2d'),DEMO_IMG,b,W,H); DC[k]=c.toDataURL('image/jpeg',.88); } el.src=DC[k]; }); }
 const zl = v => Array.isArray(v)&&v.length ? v.map(z=>z[0]==='F'?z.slice(2):ZLAB(z)).join('、') : (typeof v==='string'&&v&&v!=='沒有'&&v!=='none'&&!QN[v]?v:'');
 const fixedTxt = () => { const f=S.a.fixed, a=Array.isArray(f)?f:f?[f]:[]; return a.map(x=>EX.fixedTodo[x]).filter(Boolean).slice(0,2).join(' '); };
@@ -307,6 +326,7 @@ function vReward(n){ const R={1:{t:'問題都回答完了',s:'第 1 段完成',q
 function vMove(id){ const m=MOVES.find(x=>x.id===id), k=MOVES.indexOf(m)+1, v=S.mv[m.id]||{}, sides=['左邊','右邊','兩邊差不多','兩邊都很難'], feel=Object.keys(CFG.logic.feelWeight), lr=v.side==='左邊'||v.side==='右邊', both=v.side==='兩邊都很難', step2=(lr&&!v.feel)||(both&&(!v.feelL||!v.feelR)), fk=both?(!v.feelL?'feelL':'feelR'):'feel', fside=both?(!v.feelL?'左邊':'右邊'):v.side;
   return `<div class="card"><span class="kicker">動一動　${k} / ${MOVES.length}</span><h2 class="mark">${esc(m.name)}</h2>
     ${step2&&m.compare?`<div class="ex2">${m.compare.map(([src,cap],i)=>`<figure class="${i?'bad':''}"><img src="${src}" alt=""><figcaption>${cap}</figcaption></figure>`).join('')}</div>`:flipTag(m.frames)}
+    ${m.closeups&&!step2?`<p class="zh">看特寫：手肘和手掌怎麼轉</p><div class="m1close">${m.closeups.map(([src,cap,k])=>`<figure class="${k==='bad'?'bad':''}"><img src="${src}" alt=""><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`:''}
     ${m.safety&&!step2?`<p class="safety">⚠ ${esc(m.safety)}</p>`:''}
     ${m.timer&&!step2?`<div class="row" style="align-items:center"><div class="timer" id="tm" style="flex:none;width:60px">10</div><button class="btn ghost" data-act="timer">幫我數 10 秒</button></div>`:''}
     ${!step2?`<h3>${esc(m.ask)}${idc(m.id)}</h3><div class="opts grid">${sides.map(o=>`<button class="opt c" data-act="mv" data-m="${m.id}" data-k="side" data-v="${o}" aria-pressed="${v.side===o}">${o}</button>`).join('')}</div>`
@@ -328,31 +348,29 @@ function vPh2(){ const st=CFG.sources.photoSteps;
   return `<div class="card"><span class="kicker">比一比｜怎麼拍</span><h2 class="mark">用手機直直的錄影</h2><div class="flip big" data-flip data-steps="1">${st.map(([src],i)=>`<img src="${src}" alt="" class="${i===0?'on':''}">`).join('')}<div class="fd">${st.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</div><div class="cap" hidden data-caps='${JSON.stringify(st.map(f=>f[1])).replace(/'/g,'&#39;')}'></div></div>
   <ol class="bigsteps">${st.map(([,t],i)=>`<li class="${i===0?'on':''}"><b>${i+1}</b>${esc(t)}</li>`).join('')}</ol><button class="btn" data-act="next">錄好了，下一步</button></div>`; }
 function vPh3(){ const sh=CFG.sources.photoShot; return `<div class="card"><span class="kicker">比一比｜選照片</span><h2 class="mark" style="font-size:30px">${esc(sh.t)}</h2>
-  <img class="photo-r" src="${sh.img}" alt="" style="width:100%;height:38vh;object-fit:cover;object-position:50% 47%"><p class="lead">${esc(sh.sub)}</p>
+  <div class="phonemock"><img src="../img/demo_back.jpg" alt="手機裡停在站好的那一刻"><span class="lab">停在這一刻，截圖</span><div class="bar"><i></i><b></b></div><span class="snap"></span></div><p class="lead">${esc(sh.sub)}</p>
   <label class="btn" for="file">選這張截圖</label><input type="file" id="file" accept="image/*"><button class="btn ghost" data-act="demo">先用示範照片試試看</button>
   <p class="muted sm">照片只在你的手機裡，不會傳出去。</p><div id="phmsg"></div><button class="btn ghost small" data-act="skipphoto" style="align-self:center">這次先不拍照</button></div>`; }
-function vPh4(){ return `<div class="card"><span class="kicker">比一比｜先把照片擺正</span><h2 class="mark">照片有歪嗎？</h2>
-  <p class="muted">找照片裡一條應該是直的線，例如門框、牆角、柱子。把兩個圓點拖到那條線上，電腦就會把照片轉正。</p>
-  <div class="stagewrap"><canvas id="lv"></canvas></div><p class="muted sm" id="lvdeg" style="text-align:center">目前歪 0.0°</p>
-  <div class="row"><button class="btn ghost" data-act="next">照片是正的，下一步</button><button class="btn" data-act="level">照這條線擺正</button></div>
+function vPh4(){ const a=S.rot||0; return `<div class="card"><span class="kicker">比一比｜先把照片擺正</span><h2 class="mark">照片有歪嗎？</h2>
+  <p class="muted">拉下面的滑桿轉一轉照片，讓門框、牆角或地板的線，跟黃色格線平行就好。</p>
+  <div class="lvwrap"><canvas id="lv"></canvas><div class="grid"></div></div>
+  <div class="lvctl"><button class="opt c" data-act="rot" data-v="-0.5" aria-label="往左轉">↺</button><input type="range" id="rotr" min="-10" max="10" step="0.1" value="${a}" aria-label="轉動角度"><button class="opt c" data-act="rot" data-v="0.5" aria-label="往右轉">↻</button></div>
+  <p class="muted sm" id="lvdeg" style="text-align:center">${a?`轉了 ${Math.abs(a).toFixed(1)}°`:'沒有轉'}</p>
+  <button class="btn" data-act="level">${a?'好了，下一步':'照片是正的，下一步'}</button>
   <details class="why"><summary>為什麼要擺正？</summary><p>黃醫師之前的版本會先做這一步。照片只要歪一點點，左右的高低、角度就會跟著歪，判讀會差很多。</p></details></div>`; }
-function drawLevel(){ const cv=$('#lv'); if(!cv||!S.ph.img) return; const img=S.ph.img, W=Math.min(720,img.width), sc=W/img.width, H=Math.round(img.height*sc); cv.width=W; cv.height=H; const g=cv.getContext('2d'); g.drawImage(img,0,0,W,H);
-  const L=S.lvl||(S.lvl=[[img.width*.12,img.height*.12],[img.width*.12,img.height*.8]]), P=q=>[q[0]*sc,q[1]*sc], a=P(L[0]), b=P(L[1]);
-  g.strokeStyle='#e7b86f'; g.lineWidth=3; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); [a,b].forEach(([x,y])=>{ g.beginPath(); g.arc(x,y,12,0,7); g.fillStyle='rgba(192,57,43,.9)'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); });
-  const deg=Math.atan2(L[1][0]-L[0][0], L[1][1]-L[0][1])*180/Math.PI; const t=$('#lvdeg'); if(t) t.textContent=`目前歪 ${Math.abs(deg).toFixed(1)}°`;
-  let drag=null; const pos=ev=>{ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left)*img.width/r.width,(ev.clientY-r.top)*img.height/r.height]; };
-  cv.onpointerdown=ev=>{ const q=pos(ev), d=L.map(p=>Math.hypot(p[0]-q[0],p[1]-q[1])), i=d[0]<d[1]?0:1; if(d[i]<img.width*.08){ drag=i; cv.setPointerCapture(ev.pointerId); ev.preventDefault(); } };
-  cv.onpointermove=ev=>{ if(drag==null) return; L[drag]=pos(ev); drawLevel(); }; cv.onpointerup=()=>{ drag=null; }; }
+function rotCanvas(src, deg){ const th=deg*Math.PI/180, c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const g=c.getContext('2d'); g.fillStyle='#e9e3da'; g.fillRect(0,0,c.width,c.height); g.translate(c.width/2,c.height/2); g.rotate(th); g.drawImage(src,-c.width/2,-c.height/2); return c; }
+function drawLevel(){ const cv=$('#lv'); if(!cv||!S.ph.img) return; const img=S.ph.img, W=Math.min(900,img.width), sc=W/img.width, H=Math.round(img.height*sc); cv.width=W; cv.height=H; cv.style.width='100%'; const g=cv.getContext('2d'); g.fillStyle='#e9e3da'; g.fillRect(0,0,W,H); g.save(); g.translate(W/2,H/2); g.rotate((S.rot||0)*Math.PI/180); g.drawImage(img,-W/2,-H/2,W,H); g.restore();
+  const r=$('#rotr'); if(r&&!r._b){ r._b=1; r.oninput=()=>{ S.rot=+r.value; drawLevel(); const t=$('#lvdeg'); if(t) t.textContent=S.rot?`轉了 ${Math.abs(S.rot).toFixed(1)}°`:'沒有轉'; const bt=document.querySelector('[data-act=level]'); if(bt) bt.textContent=S.rot?'好了，下一步':'照片是正的，下一步'; }; } }
 function vPts(id){ const p=PTS.find(x=>x.id===id), k=PTS.indexOf(p);
   if(p.outline) return `<div class="card"><span class="kicker">比一比｜確認位置　${k+1} / ${PTS.length}</span><h2 class="mark">${esc(p.name)}，描得對嗎？${idc(p.id)}</h2>
-  <div class="stagewrap"><canvas id="cv"></canvas></div><p class="muted sm">${esc(p.tip)}${SEG?'':' （這張照片電腦沒描出輪廓，中線會用估計的位置。）'}</p><p class="muted sm">黃色虛線是肩膀中間到腰的中間，用來看身體的中軸有沒有歪。描錯的地方用手指修，下一版會做。</p>
+  <div class="stagewrap"><canvas id="cv"></canvas></div><p class="muted sm">${esc(p.tip)}${SEG?'':' （這張照片電腦沒描出輪廓，中線會用估計的位置。）'}</p><p class="muted sm">藍色虛線是肩膀中間到腰的中間，用來看身體的中軸有沒有歪。描錯的地方用手指修，下一版會做。</p>
   <button class="btn" data-act="ptok">對了，下一步</button></div>`;
   return `<div class="card"><span class="kicker">比一比｜確認位置　${k+1} / ${PTS.length}</span><h2 class="mark">${esc(p.name)}的點，對嗎？${idc(p.id)}</h2>
   ${k===0&&S.ph.feetWarn?`<div class="warnbox">看起來腳尖往外（外八），腳跟那題可能不準。<div class="row" style="margin-top:6px"><button class="btn small" data-act="reshoot">兩腳平行再拍一次</button><button class="btn ghost small" data-act="feetok">先用這張</button></div></div>`:''}
-  <div class="stagewrap"><canvas id="cv"></canvas></div><div class="zoomrow"><button class="opt c" data-act="zoom" data-v="-1">− 縮小</button><span class="muted sm">${S.zoom>1?'放大 '+S.zoom+' 倍':'原始大小'}</span><button class="opt c" data-act="zoom" data-v="1">＋ 放大</button></div>
+  <div class="stagewrap"><canvas id="cv"></canvas></div><div class="zoomrow"><button class="opt c" data-act="zoom" data-v="-1">− 縮小</button><span class="muted sm">${S.zoom>1?'放大 '+S.zoom+' 倍・拖背景可移動':'先點一個紅點，再按放大'}</span><button class="opt c" data-act="zoom" data-v="1">＋ 放大</button></div>
   <div class="ptex2"><img data-ptex="${p.keys.join(',')}" alt="正確位置範例"><ol>${p.keys.map((key,i)=>`<li><b>${i+1}. ${PT_NAME[key]}</b>${esc(MK_DESC[key])}</li>`).join('')}</ol></div>
   ${p.keys.includes('hb')?`<div class="ex2"><figure><img src="../img/heel_lines_ok.jpg" alt=""><figcaption>✓ 接成一直線</figcaption></figure><figure class="bad"><img src="../img/heel_lines_out.jpg" alt=""><figcaption>✗ 折一個角＝往外倒</figcaption></figure></div>`:''}
-  <p class="muted sm">${esc(p.tip||'')} 紅點不對，用手指拖過去。${SHOW[p.id]?' 藍點是電腦從輪廓算出來的，不用動。':''}</p>
+  <p class="muted sm">${esc(p.tip||'')} 紅點不對就用手指拖，拖的時候角落會出現放大鏡。${SHOW[p.id]?' 藍點是電腦從輪廓算出來的，不用動。':''}</p>
   <button class="btn" data-act="ptok">對了，下一步</button></div>`; }
 function vLook(){ return `<div class="card"><span class="kicker">比一比｜先知道要看哪裡</span><h2 class="mark">等一下要比左右的 ${CMPS.length} 個地方</h2><div class="stagewrap"><canvas id="pv"></canvas></div>
   <div class="opts grid">${CMPS.map((c,i)=>`<div class="opt" style="cursor:default;padding:8px 12px"><b style="color:var(--brown)">${i+1}</b>${esc(c.name)}${idc(c.id)}</div>`).join('')}</div><button class="btn" data-act="next">開始比</button></div>`; }
@@ -535,15 +553,16 @@ document.addEventListener('click', async e=>{
   if(act==='ansq'||act==='ans'){ S.a[b.dataset.q]=b.dataset.v; Tele.ev('answer',{k:b.dataset.q,d:b.dataset.v}); render(); praise(next); return; }
   if(act==='mv'){ const m=S.mv[b.dataset.m]||(S.mv[b.dataset.m]={}); if(b.dataset.k==='side'){ delete m.feel; delete m.feelL; delete m.feelR; } m[b.dataset.k]=b.dataset.v; const lr=m.side==='左邊'||m.side==='右邊', both=m.side==='兩邊都很難'; render(); if((!lr&&!both)||(lr&&m.feel)||(both&&m.feelL&&m.feelR)){ Tele.ev('answer',{k:b.dataset.m,d:m}); praise(next); } else tick(); return; }
   if(act==='zoom'){ S.zoom=Math.max(1,Math.min(4,(S.zoom||1)+ +b.dataset.v)); render(); return; }
-  if(act==='level'){ const L=S.lvl, th=Math.atan2(L[1][0]-L[0][0], L[1][1]-L[0][1]); if(Math.abs(th)<.003){ next(); return; } const src=S.ph.img, c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const g=c.getContext('2d'); g.fillStyle='#e9e3da'; g.fillRect(0,0,c.width,c.height); g.translate(c.width/2,c.height/2); g.rotate(th); g.drawImage(src,-c.width/2,-c.height/2);
-    $('#lvdeg').textContent='擺正中，電腦重新找身體的位置⋯'; const d=await detect(c); S.ph={...S.ph, img:c, lm:S.ph.mode==='demo'?S.ph.lm:d.lm, seg:d.seg}; setSeg(d.seg); S.lvl=null; Tele.ev('level',{d:+(th*180/Math.PI).toFixed(1)}); next(); return; }
+  if(act==='rot'){ S.rot=Math.max(-10,Math.min(10,+((S.rot||0)+ +b.dataset.v).toFixed(1))); const r=$('#rotr'); if(r) r.value=S.rot; r&&r.oninput(); return; }
+  if(act==='level'){ const deg=S.rot||0; if(Math.abs(deg)<.05){ next(); return; } const th=deg*Math.PI/180, c=rotCanvas(S.ph.img,deg);
+    $('#lvdeg').textContent='擺正中，電腦重新找身體的位置⋯'; const d=await detect(c); S.ph={...S.ph, img:c, lm:S.ph.mode==='demo'?S.ph.lm:d.lm, seg:d.seg}; setSeg(d.seg); S.rot=0; Tele.ev('level',{d:deg}); next(); return; }
   if(act==='pz'){ const k=b.dataset.q, z=b.dataset.z, a=Array.isArray(S.a[k])?S.a[k]:[]; S.a[k]=a.includes(z)?a.filter(x=>x!==z):[...a,z]; tick(); render(); return; }
   if(act==='pick'){ const k=b.dataset.q, o=b.dataset.v, a=Array.isArray(S.a[k])?S.a[k]:[]; S.a[k]=a.includes(o)?a.filter(x=>x!==o):[...a,o]; tick(); render(); return; }
   if(act==='pznone'){ S.a[b.dataset.q]=[]; Tele.ev('answer',{k:FLOW[S.i],d:[]}); praise(next); return; }
   if(act==='pzdone'){ Tele.ev('answer',{k:FLOW[S.i]}); praise(next); return; }
   if(act==='mvreset'){ S.mv[b.dataset.m]={}; render(); return; }
   if(act==='timer'){ let t=10; const el=$('#tm'); b.disabled=true; const iv=setInterval(()=>{ t--; if(el) el.textContent=t; if(t<=0){ clearInterval(iv); if(el) el.textContent='換腳'; chime(false); b.disabled=false; b.textContent='再數 10 秒'; } },1000); return; }
-  if(act==='demo'){ Tele.ev('photo',{k:'demo'}); await demoP; const c=document.createElement('canvas'); c.width=DEMO_IMG.width; c.height=DEMO_IMG.height; c.getContext('2d').drawImage(DEMO_IMG,0,0); S.ph={mode:'demo',img:c,lm:clone(DEMO_LM),ai:'demo'}; setSeg(null); S.lvl=null; S.i=FLOW.indexOf('ph4'); render(); $('#lvdeg')&&($('#lvdeg').textContent+='（電腦正在描身體輪廓⋯）'); const dd=await detect(c); if(dd.seg){ S.ph.seg=dd.seg; setSeg(dd.seg); } if(FLOW[S.i]==='ph4'&&$('#lvdeg')) $('#lvdeg').textContent='目前歪 0.0°（輪廓描好了）'; return; }
+  if(act==='demo'){ Tele.ev('photo',{k:'demo'}); await demoP; const c=document.createElement('canvas'); c.width=DEMO_IMG.width; c.height=DEMO_IMG.height; c.getContext('2d').drawImage(DEMO_IMG,0,0); S.ph={mode:'demo',img:c,lm:clone(DEMO_LM),ai:'demo'}; setSeg(null); S.rot=0; S.i=FLOW.indexOf('ph4'); render(); $('#lvdeg')&&($('#lvdeg').textContent+='（電腦正在描身體輪廓⋯）'); const dd=await detect(c); if(dd.seg){ S.ph.seg=dd.seg; setSeg(dd.seg); } if(FLOW[S.i]==='ph4'&&$('#lvdeg')) $('#lvdeg').textContent='沒有轉（輪廓描好了）'; return; }
   if(act==='skipphoto'){ Tele.ev('photo',{k:'skip'}); S.crops=null; S.i=FLOW.indexOf('rw3'); render(); return; }
   if(act==='reshoot'){ Tele.ev('reshoot'); S.i=FLOW.indexOf('ph2'); render(); return; }
   if(act==='feetok'){ S.ph.feetWarn=false; render(); return; }
@@ -587,7 +606,7 @@ document.addEventListener('click', async e=>{
     Tele.ev('report_send',{k:S.rtype}); toast(ok?'已送出，謝謝你！':'目前送不出去，已先存在這支手機'); const s=$('#sheet'); setTimeout(()=>s&&s.remove(),500); return; }
 });
 document.addEventListener('change', async e=>{ if(e.target.id!=='file'||!e.target.files[0]) return; Tele.ev('photo',{k:'upload'}); $('#phmsg').innerHTML='<div class="spin"></div><p class="muted" style="text-align:center">電腦正在你的手機裡找身體的位置⋯大約 10～20 秒</p>';
-  const c=await fileToCanvas(e.target.files[0]), d=await detect(c); S.ph={mode:'upload', img:c, lm:d.lm, ai:d.ai, seg:d.seg, feetWarn:!!(d.feet&&d.feet.vis>.5&&(d.feet.outL+d.feet.outR)/2>25)}; setSeg(d.seg); S.lvl=null; if(S.ph.feetWarn) Tele.ev('feet_out'); Tele.ev('ai',{k:d.ai}); S.i=FLOW.indexOf('ph4'); render(); });
+  const c=await fileToCanvas(e.target.files[0]), d=await detect(c); S.ph={mode:'upload', img:c, lm:d.lm, ai:d.ai, seg:d.seg, feetWarn:!!(d.feet&&d.feet.vis>.5&&(d.feet.outL+d.feet.outR)/2>25)}; setSeg(d.seg); S.rot=0; if(S.ph.feetWarn) Tele.ev('feet_out'); Tele.ev('ai',{k:d.ai}); S.i=FLOW.indexOf('ph4'); render(); });
 function toast(t){ let el=$('#toast'); if(!el){ el=document.createElement('div'); el.id='toast'; el.className='toast'; document.body.appendChild(el); } el.textContent=t; el.hidden=false; clearTimeout(window._tt); window._tt=setTimeout(()=>el.hidden=true,2400); }
 function after(n){
   fillQP(); fillDC(); startFlips(); fillKnee(); if(n==='axes'){ setTimeout(()=>{ const a=$('#ax'); a&&a.classList.add('go'); },60); startAxHero(); }
