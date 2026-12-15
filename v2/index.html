@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>時空身體地圖・空間篇｜試用版</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.role{display:flex;gap:6px;flex-wrap:wrap}
+.role .opt{padding:6px 12px;font-size:14px}
+.pv{background:#7a5638;color:#fff;font-family:var(--fu);font-size:13px;text-align:center;padding:6px;border-radius:6px}
+.noimg{height:min(30vh,240px);display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:6px;color:var(--muted);font-family:var(--fu);font-size:14px;text-align:center;padding:16px}
+/* v0.8 放大：分區點選、照片撐滿、點位放大檢視 */
+.zt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.zt button{font-family:var(--fu);font-size:15px;letter-spacing:.06em;background:var(--soft);color:var(--ink);border:1px solid transparent;border-radius:8px;padding:10px 4px;cursor:pointer;position:relative}
+.zt button[aria-pressed="true"]{background:var(--brown);color:var(--paper)}
+.zt button i{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:11px;min-width:18px;height:18px;border-radius:9px;background:#b1463a;color:#fff;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.pmap{position:relative;width:fit-content;max-width:100%;margin:0 auto}
+.pmap img{display:block;max-width:100%;max-height:min(50vh,500px);width:auto;border-radius:8px}
+.hs2{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;border:3px dashed rgba(255,255,255,.95);background:rgba(122,86,56,.28);cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hs2.on{background:var(--brown);border-style:solid}
+.hs2.on::after{content:"✓";color:#fff;font-size:22px;font-family:var(--fu)}
+.hs2 span{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;font-family:var(--fu);font-size:14px;letter-spacing:.04em;background:rgba(43,32,24,.82);color:#fff;border-radius:5px;padding:1px 8px;pointer-events:none}
+.qz2{position:absolute;border:2px dashed rgba(255,255,255,.85);background:rgba(122,86,56,.1);cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:var(--fu);font-size:17px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7);border-radius:6px}
+.qz2.on{background:rgba(122,86,56,.6)}
+.zseg{display:flex;gap:6px}.zseg button{flex:1;font-family:var(--fu);font-size:14.5px;background:var(--soft);color:var(--ink);border:1px solid transparent;border-radius:8px;padding:9px;cursor:pointer}
+.zseg button[aria-pressed="true"]{background:var(--brown);color:var(--paper)}
+.stagewrap canvas{max-width:100%;max-height:min(56vh,560px);width:auto;height:auto}
+.mapimg{max-height:min(52vh,600px)!important}
+.mapimg.small{max-height:34vh!important}
+/* 分享卡 */
+.scards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.scards img{flex:0 0 62%;max-width:62%;aspect-ratio:9/16;object-fit:cover;scroll-snap-align:center;border-radius:10px;box-shadow:0 6px 20px rgba(60,40,20,.18);background:var(--soft)}
+.vid{width:100%;max-height:46vh;border-radius:10px;background:#000;display:block}
+.friend{position:relative;aspect-ratio:9/16;width:min(100%,calc(64vh * 9 / 16));margin:0 auto;border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(60,40,20,.2)}
+.friend img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease,transform 3s ease;transform:scale(1)}
+.friend img.on{opacity:1;transform:scale(1.04)}
+
+.flip.big{max-height:40vh}.flip.big img{object-fit:contain;background:var(--soft)}
+.bigsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bigsteps li{display:flex;align-items:center;gap:12px;font-size:21px;line-height:1.35;padding:8px 12px;border-radius:8px;color:var(--muted);transition:all .3s}
+.bigsteps li b{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--brown);font-family:var(--fu)}
+.bigsteps li.on{background:var(--soft);color:var(--ink)}.bigsteps li.on b{background:var(--brown);color:#fff}
+p.lead{font-size:19px;line-height:1.6}
+.ptex{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ptex figure{margin:0;display:flex;flex-direction:column;gap:4px}.ptex img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px}
+.ptex figcaption{font-size:15px;line-height:1.4;color:var(--muted)}.ptex figcaption b{display:block;font-size:18px;color:var(--ink)}
+p.hint{font-size:18px;margin:2px 0}
+.ex2 figcaption{font-size:16px}
+.lv{display:inline-block;font-size:15px;color:#fff;padding:2px 10px;border-radius:999px;margin-left:8px;vertical-align:middle;font-style:normal;font-family:var(--fu)}
+.lvlegend{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin-top:6px;font-size:12px;white-space:nowrap;color:var(--muted);font-family:var(--fu)}.lvlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.vid{width:min(100%,220px);display:block;margin:8px auto 0;border-radius:8px}
+
+.hero2{position:relative;display:grid;grid-template-columns:1fr 104px;gap:6px;height:min(46vh,400px);margin:2px 0 4px}
+.hero2 .fig{position:relative;overflow:hidden;border-radius:4px;-webkit-mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 60%,transparent 100%)}
+.hero2 .fig img{position:absolute;max-width:none;filter:saturate(.6) contrast(1.05);opacity:0;transition:opacity 1.4s ease;transform-origin:50% 50%;mix-blend-mode:multiply}
+.hero2 .fig img.on{opacity:1}.hero2 .fig img.drift{animation:hdrift 5.6s ease-out forwards}
+@keyframes hdrift{from{transform:scale(1.07)}to{transform:scale(1)}}
+.hero2 .scan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(122,86,56,.55),transparent);animation:hscan 4.2s linear infinite}
+@keyframes hscan{from{top:8%}to{top:92%}}
+.hero2 .vt{writing-mode:vertical-rl;display:block;white-space:nowrap;padding-top:96px;opacity:0;transform:translateY(8px);transition:opacity .9s,transform .9s}
+.hero2 .vt.on{opacity:1;transform:none}
+.hero2 .vt b{display:block;margin-left:6px;font-family:var(--fs);font-weight:600;font-size:22px;letter-spacing:.3em;color:var(--ink);line-height:1.2}
+.hero2 .vt span{display:block;margin-top:14px;font-size:12px;margin-right:6px;letter-spacing:.18em;color:var(--muted);border-right:1px solid var(--line);padding-right:6px}
+.hero2 .hl{position:absolute;left:8px;bottom:6px;display:flex;align-items:baseline;gap:8px;opacity:0;transition:opacity .9s}.hero2 .hl.on{opacity:1}
+.hero2 .hl em{font-style:normal;font-family:var(--fs);font-size:17px;color:var(--brown);letter-spacing:.2em}.hero2 .hl small{font-family:var(--fu);font-size:11px;color:var(--muted);letter-spacing:.1em}
+@media (prefers-reduced-motion: reduce){.hero2 .scan{display:none}}
+.ex2.one{display:block}.ex2.one figure{margin:0}.ex2.one img{width:100%;height:auto;aspect-ratio:auto;max-height:none}.ex2.one figcaption{font-size:14px}
+.safety{background:#f6e7d6;color:#7a4a28;border-radius:8px;padding:8px 12px;font-size:16px;margin:0}
+.warnbox{background:#f6e7d6;color:#6b4026;border-left:3px solid #a8553a;border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.6}
+.bigsteps.pre li{font-size:18px;color:var(--ink);align-items:flex-start}.bigsteps.pre li b{margin-top:2px}
+.ex2:has(figure:nth-child(3)){grid-template-columns:1fr 1fr 1fr}.ex2:has(figure:nth-child(3)) img{aspect-ratio:3/4;object-position:60% 88%}
+
+.ax{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+.axfig{position:relative;height:min(42vh,360px);overflow:hidden;border-radius:6px;background:#efe9df}
+.axfig img{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);mix-blend-mode:multiply;filter:saturate(.6);transition:transform 1.2s ease}
+.axfig i,.axfig b{position:absolute;opacity:0;transition:opacity .8s}
+.axfig b{font-family:var(--fs);font-size:20px;color:var(--brown);font-weight:600}
+.ax.go .axfig i,.ax.go .axfig b{opacity:1}
+.ax-ud .a1{left:0;right:0;top:0;height:50%;background:rgba(200,140,80,.28);animation:axp 2.4s ease-in-out infinite}
+.ax-ud .a2{left:0;right:0;top:50%;bottom:0;background:rgba(200,140,80,.28);animation:axp 2.4s ease-in-out infinite 1.2s;border-top:2px dashed var(--brown)}
+.ax-ud .l1{left:8px;top:8px}.ax-ud .l1::after{content:'上'}.ax-ud .l2{left:8px;bottom:8px}.ax-ud .l2::after{content:'下'}
+.ax-lr .a1{top:0;bottom:0;left:0;width:50%;background:rgba(200,140,80,.28);animation:axp 2.4s ease-in-out infinite}
+.ax-lr .a2{top:0;bottom:0;left:50%;right:0;background:rgba(200,140,80,.28);animation:axp 2.4s ease-in-out infinite 1.2s;border-left:2px dashed var(--brown)}
+.ax-lr .l1{left:8px;top:8px}.ax-lr .l1::after{content:'左'}.ax-lr .l2{right:8px;top:8px}.ax-lr .l2::after{content:'右'}
+.ax-fb .a1{top:0;bottom:0;left:0;width:50%;background:rgba(120,120,120,.16);animation:axp 2.4s ease-in-out infinite}
+.ax-fb .a2{top:0;bottom:0;left:50%;right:0;background:rgba(120,120,120,.16);animation:axp 2.4s ease-in-out infinite 1.2s;border-left:2px dashed #9a8f84}
+.ax-fb .l1{left:8px;top:8px}.ax-fb .l1::after{content:'前'}.ax-fb .l2{right:8px;top:8px}.ax-fb .l2::after{content:'後'}
+.ax-io img{transform:translateX(-50%) scale(1.7) translateY(14%)}.ax-io .rot{display:none}
+.ax-io .l1{left:8px;top:8px}.ax-io .l1::after{content:'左'}.ax-io .l2{right:8px;top:8px}.ax-io .l2::after{content:'右'}
+.axfig .rot{position:absolute;left:0;width:100%;top:30%;opacity:0;fill:none;stroke:#a8553a;stroke-width:1.6;stroke-linecap:round;transition:opacity .8s}.axfig .rot text{fill:#6b4026;stroke:none;font-size:7px;font-family:var(--fs);font-weight:600}.axfig .rot .rg{stroke-dasharray:6 4;animation:axd 1.6s linear infinite}.axfig .rot .r2{animation-direction:reverse}
+.ax-io.go .rot{opacity:1}
+@keyframes axd{to{stroke-dashoffset:-20}}
+@keyframes axp{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes axr{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+.axtx .axname{font-family:var(--fs);font-size:44px;font-weight:600;color:var(--ink);letter-spacing:.2em}
+.axtx p{font-size:17px;margin:6px 0}
+.axbadge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:15px;background:var(--q0);color:var(--muted);font-family:var(--fu)}.axbadge.on{background:#7d8f6a;color:#fff}
+.axdots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.axdots button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:8px 0;font-size:15px;color:var(--muted);font-family:var(--fs)}
+.axdots button.yes{color:var(--brown)}.axdots button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.axend{font-size:17px;text-align:center;margin:4px 0}
+.ptex2{display:grid;grid-template-columns:42% 1fr;gap:10px;align-items:start}.ptex2 img{width:100%;border-radius:8px}
+.ptex2 ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.ptex2 li{font-size:14px;line-height:1.45;color:var(--muted)}.ptex2 li b{display:block;font-size:16px;color:var(--ink)}
+
+.axhero{display:grid;grid-template-columns:1fr 92px;gap:6px;align-items:stretch}
+.axhero .fig{position:relative;height:min(44vh,380px);aspect-ratio:2/3;margin:0 auto;-webkit-mask-image:radial-gradient(ellipse 80% 85% at 50% 50%,#000 65%,transparent 100%);mask-image:radial-gradient(ellipse 80% 85% at 50% 50%,#000 65%,transparent 100%)}
+.axhero .fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;filter:saturate(.6);opacity:0;transition:opacity 1s}
+.axhero.p0 .b,.axhero.p1 .b,.axhero.p3 .b,.axhero.p2 .s{opacity:1}
+.axhero svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#a8553a;stroke-width:.9;stroke-linecap:round;stroke-linejoin:round}
+.axhero svg .d{stroke-dasharray:2 2;stroke-width:.5}.axhero svg text{fill:#7a5638;stroke:none;font-size:6px;font-family:var(--fs);font-weight:600}
+.axhero .g{opacity:0;transition:opacity .8s}.axhero.p0 .ud,.axhero.p1 .lr,.axhero.p2 .fb,.axhero.p3 .io{opacity:1}
+.axhero .io ellipse{stroke-dasharray:3 2;animation:axd 1.4s linear infinite}
+.axhero .vt{writing-mode:vertical-rl;display:block;white-space:nowrap;padding-top:6px;position:relative}.axhero .vt .w{display:block;position:relative;height:7.5em;width:44px}
+.axhero .vt b{position:absolute;top:0;right:0;font-family:var(--fs);font-weight:600;font-size:30px;letter-spacing:.35em;color:var(--ink);opacity:0;transform:translateY(6px);transition:opacity .7s,transform .7s}
+.axhero.p0 .v0,.axhero.p1 .v1,.axhero.p2 .v2,.axhero.p3 .v3{opacity:1;transform:none}
+.axhero .vt span{display:block;margin-top:0;margin-right:12px;font-size:12px;letter-spacing:.18em;color:var(--muted);border-right:1px solid var(--line);padding-right:6px}
+.axprog{display:flex;justify-content:center;gap:6px}.axprog i{width:6px;height:6px;border-radius:50%;background:var(--line)}.axprog i.on{background:var(--brown);width:18px;border-radius:3px}
+.axfin{display:grid;grid-template-columns:1fr 26px 1fr;align-items:center;gap:4px}
+.axfin .c{background:#efe9df;border-radius:10px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.axfin .c.on{background:#e9dfcf;outline:1.5px solid var(--brown)}
+.axfin .im{height:min(24vh,190px);overflow:hidden}.axfin .im img{height:100%;mix-blend-mode:multiply;filter:saturate(.6)}
+.axfin b{font-family:var(--fs);font-size:18px;color:var(--ink)}.axfin span{font-size:15px;color:var(--brown);letter-spacing:.1em}.axfin p{font-size:14px;line-height:1.5;margin:4px 0 0;text-align:left;color:var(--muted)}
+.axfin .plus{font-size:24px;color:var(--brown);text-align:center}
+.dref{position:relative;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;align-items:start}.dref figure{margin:0}.dref img{width:100%;display:block;border-radius:6px}.dref figcaption{font-size:12.5px;text-align:center;color:var(--ink);margin-top:4px}.dcalls{display:flex;flex-direction:column;justify-content:space-between;position:relative;z-index:1}.dc{border:1.5px solid var(--brown);border-radius:8px;padding:3px 7px;font-size:12.5px;line-height:1.35;background:var(--paper);color:var(--ink)}.dline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--brown);fill:var(--brown);stroke-width:1.5}.dpill{margin:10px auto 0;text-align:center;background:var(--soft);border-radius:999px;padding:7px 14px;font-size:15px;color:var(--ink)}.zoom{margin:12px 0 4px}.zoom img{width:100%;height:130px;object-fit:cover;object-position:50% 48%;border-radius:6px;display:block}.zoom figcaption{font-size:15px;color:var(--ink);margin-top:6px;text-align:center}
+/* v2.0 */
+.axname.long{font-size:30px!important;writing-mode:horizontal-tb!important;letter-spacing:.05em}
+.zh{margin:6px 0 2px;font-family:var(--fs);color:var(--brown);font-size:17px}
+.hs2.mid span{background:rgba(70,92,110,.88)}
+.pmap.tall{max-width:360px;margin:0 auto}
+details.why{border-top:1px dashed var(--line,#d8ccb8);padding-top:8px;margin-top:4px}
+details.why summary{cursor:pointer;color:var(--brown);font-size:15px}
+details.why p{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.6}
+.zoomrow{display:flex;gap:8px;align-items:center;justify-content:center}.zoomrow .opt{flex:none;padding:6px 14px}
+.ax-ud .a1{height:33%!important}.ax-ud .a2{top:33%!important}
+.v2tag{position:fixed;right:8px;top:8px;z-index:50;background:#c0392b;color:#fff;font-size:12px;padding:3px 8px;border-radius:99px}
+</style>
+</head>
+<body>
+<div class="bsm-shell">
+<aside class="bsm-rail" aria-label="進度"><p class="bsm-rail-kicker">中醫師的身體自我修復學</p><p class="bsm-rail-title">時空身體地圖<span>空間篇</span></p><ol class="bsm-rail-steps" data-rail-steps></ol><p class="bsm-rail-meta" data-rail-meta></p><p class="bsm-rail-note">照片只在你的裝置上處理，不會上傳。<br>僅供個人參考，不代表醫師診斷。</p></aside>
+<div class="app" id="app"></div><div class="v2tag">v2.0 預覽版</div>
+</div>
+<div id="fx"></div>
+<button class="fab" id="fab" data-act="report">回報</button>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script>
+const {cfg:CFG, preview:PREVIEW} = loadCfg();
+const PTS = (CFG.sources.points||[]).filter(p=>p.enabled), LV = CFG.explain.levels, TRIAL = /[?&]trial=1/.test(location.search);
+const QS = CFG.sources.questions.filter(q=>q.enabled), MOVES = CFG.sources.moves.filter(m=>m.enabled), CMPS = CFG.sources.compares.filter(c=>c.enabled), EX = CFG.explain;
+const HP = [['頭',517,195,null,null],['頸胸椎',514,420,null,null],['頭頸',470,300,566,302],['肩膀',380,372,646,388],['上背',450,470,580,472],['手肘',346,612,660,622],['手腕',350,778,684,798],['腰',448,650,582,652],['腰椎',514,662,null,null],['髖',372,850,648,852],['臀',452,830,576,832],['薦尾椎',514,800,null,null],['大腿',432,975,592,980],['膝蓋',417,1075,587,1084],['小腿',410,1210,600,1212],['腳',399,1390,599,1390]];
+const ZT = [{name:'上半身', parts:['頭','頸胸椎','頭頸','肩膀','上背','手肘','手腕'], box:[250,110,790,830]},{name:'腰、臀、髖', parts:['腰','腰椎','髖','臀','薦尾椎'], box:[290,585,740,915]},{name:'腿和腳', parts:['大腿','膝蓋','小腿','腳'], box:[290,900,730,1480]},{name:'全身', parts:null, box:[200,110,830,1480]}];
+const ZLAB = z => z[0]==='C'?z.slice(2):(z[0]==='L'?'左':'右')+z.slice(2);
+const hsBtns = (parts, b, sel, act, q) => HP.filter(h=>!parts||parts.includes(h[0])).map(([n,lx,ly,rx,ry])=>(rx==null?[['C',lx,ly]]:[['L',lx,ly],['R',rx,ry]]).map(([sd,x,y])=>{ const z=sd+'-'+n, on=sel.includes(z);
+  return `<button class="hs2 ${on?'on':''} ${sd==='C'?'mid':''}" style="left:${((x-b[0])/(b[2]-b[0])*100).toFixed(1)}%;top:${((y-b[1])/(b[3]-b[1])*100).toFixed(1)}%" data-act="${act}" ${q?`data-q="${q}"`:''} data-z="${z}" aria-pressed="${on}"><span>${ZLAB(z)}</span></button>`; }).join('')).join('');
+const DC={}; async function fillDC(){ const els=document.querySelectorAll('img[data-dc]'); if(!els.length) return; await demoP; els.forEach(el=>{ const k=el.dataset.dc; if(!DC[k]){ const b=k.split(',').map(Number), W=Math.min(900,Math.round(b[2]-b[0])), H=Math.round(W*(b[3]-b[1])/(b[2]-b[0])), c=document.createElement('canvas'); c.width=W; c.height=H; drawCrop(c.getContext('2d'),DEMO_IMG,b,W,H); DC[k]=c.toDataURL('image/jpeg',.88); } el.src=DC[k]; }); }
+const zl = v => Array.isArray(v)&&v.length ? v.map(z=>z[0]==='F'?z.slice(2):ZLAB(z)).join('、') : (typeof v==='string'&&v&&v!=='沒有'&&v!=='none'&&!QN[v]?v:'');
+const fixedTxt = () => { const f=S.a.fixed, a=Array.isArray(f)?f:f?[f]:[]; return a.map(x=>EX.fixedTodo[x]).filter(Boolean).slice(0,2).join(' '); };
+const SHOW = {K2:['eo','ei','f2','f4'], K3:['f2','f4'], K5:['ko','ki']};
+const PRAISE = ['很好！','答得好！','你很認真喔','觀察得真仔細','做得很棒','就是這樣！','好棒，繼續加油'];
+const S = {doc:false, snd:true, i:0, t0:null, a:{}, mv:{}, ph:{mode:null,img:null,lm:null,ai:null}, crops:null, regions:null, cmp:{}, res:null, slide:0, rp:0, saved:false, fit:null, docJ:null};
+const FLOW = ['cover','brief','axes','pre', ...QS.map(q=>q.id), 'rw1', ...MOVES.map(m=>m.id), 'rw2', ...(TRIAL?[]:['ph1','ph2','ph3','ph4', ...PTS.map(p=>p.id), ...(CMPS.length>1?['look']:[]), ...CMPS.map(c=>c.id), 'rw3']), 'inter','scan','result'];
+const STAGES = ['問一問','動一動','比一比','看結果'];
+const STAGE_OF = n => n==='cover'||n==='brief'||n==='pre'||n==='axes'?0 : n[0]==='Q'||n==='rw1'?1 : n[0]==='M'||n==='rw2'?2 : ['ph1','ph2','ph3','ph4','look','rw3'].includes(n)||n[0]==='P'||n[0]==='K'?3 : 4;
+const idc = id => S.doc ? `<span class="idchip">${id}</span>` : '';
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const F = d => `class="fade" style="animation-delay:${d}s"`;
+Tele.init(CFG.version+(PREVIEW?'-preview':''));
+
+// ---------- 聲音 ----------
+const AU={ctx:null,on:false};
+function auInit(){ if(AU.ctx) return; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; const C=AU.ctx=new AC(); AU.master=C.createGain(); AU.master.gain.value=0; AU.master.connect(C.destination);
+  const len=C.sampleRate*3.8, buf=C.createBuffer(2,len,C.sampleRate); for(let ch=0;ch<2;ch++){ const d=buf.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8); }
+  AU.rev=C.createConvolver(); AU.rev.buffer=buf; const rg=C.createGain(); rg.gain.value=.6; AU.rev.connect(rg); rg.connect(AU.master); AU.dry=C.createGain(); AU.dry.gain.value=.55; AU.dry.connect(AU.master); AU.sfx=C.createGain(); AU.sfx.gain.value=.45; AU.sfx.connect(C.destination); AU.sfx.connect(AU.rev); }
+function musicStart(){ auInit(); if(!AU.ctx) return; const C=AU.ctx; C.resume(); if(AU.on) return; AU.on=true; const lp=C.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=520; lp.connect(AU.dry); lp.connect(AU.rev);
+  AU.drone=[146.83,220,293.66].map((f,i)=>{ const o=C.createOscillator(); o.type=i===2?'triangle':'sine'; o.frequency.value=f; const g=C.createGain(); g.gain.value=i===2?.018:.05; const l=C.createOscillator(); l.frequency.value=.05+i*.03; const lg=C.createGain(); lg.gain.value=.025; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start(); return [o,l]; });
+  AU.master.gain.cancelScheduledValues(C.currentTime); AU.master.gain.setTargetAtTime(.55,C.currentTime,2); const scale=[293.66,329.63,369.99,440,493.88,587.33,659.25,739.99,880];
+  const pluck=()=>{ if(!AU.on) return; const t=C.currentTime+.05, f=scale[Math.floor(Math.random()*scale.length)]; const o=C.createOscillator(); o.type='triangle'; o.frequency.setValueAtTime(f*1.012,t); o.frequency.exponentialRampToValueAtTime(f,t+.3); const o2=C.createOscillator(); o2.type='sine'; o2.frequency.value=f*2; const g2=C.createGain(); g2.gain.value=.22; const g=C.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.075,t+.012); g.gain.exponentialRampToValueAtTime(.0006,t+3.4); o.connect(g); o2.connect(g2); g2.connect(g); g.connect(AU.dry); g.connect(AU.rev); o.start(t); o2.start(t); o.stop(t+3.6); o2.stop(t+3.6); AU.timer=setTimeout(pluck,2000+Math.random()*3400); };
+  AU.timer=setTimeout(pluck,1500); }
+function musicStop(){ if(!AU.ctx||!AU.on) return; AU.on=false; clearTimeout(AU.timer); const C=AU.ctx; AU.master.gain.setTargetAtTime(0,C.currentTime,.5); const d=AU.drone; setTimeout(()=>d&&d.forEach(([o,l])=>{try{o.stop();l.stop();}catch(e){}}),2500); }
+function chime(big){ if(!S.snd) return; auInit(); if(!AU.ctx) return; const C=AU.ctx; C.resume(); (big?[587.33,739.99,880,1174.66]:[659.25,880]).forEach((f,i)=>{ const t=C.currentTime+i*(big?.13:.09); const o=C.createOscillator(); o.type='sine'; o.frequency.value=f; const g=C.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.16,t+.01); g.gain.exponentialRampToValueAtTime(.001,t+1.5); o.connect(g); g.connect(AU.sfx); o.start(t); o.stop(t+1.6); }); }
+function tick(){ if(!S.snd||!AU.ctx) return; const C=AU.ctx,t=C.currentTime; const o=C.createOscillator(); o.type='sine'; o.frequency.value=1318.5; const g=C.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+.005); g.gain.exponentialRampToValueAtTime(.001,t+.4); o.connect(g); g.connect(AU.sfx); o.start(t); o.stop(t+.45); }
+function petals(n=14){ if(RM()) return; const fx=$('#fx'), cols=['#b8936a','#d8bf98','#8f6a49','#e6d4b8','#a5814f']; for(let i=0;i<n;i++){ const p=document.createElement('i'); p.className='petal'; const a=Math.random()*Math.PI*2, d=90+Math.random()*130; p.style.setProperty('--x',Math.cos(a)*d+'px'); p.style.setProperty('--y',Math.sin(a)*d+'px'); p.style.setProperty('--r',(Math.random()*540-270)+'deg'); p.style.setProperty('--c',cols[i%cols.length]); fx.appendChild(p); setTimeout(()=>p.remove(),1200); } }
+let praising=false;
+function praise(cb,txt){ if(praising) return; praising=true; const t=txt||PRAISE[Math.floor(Math.random()*PRAISE.length)]; const el=document.createElement('div'); el.className='cele'; el.innerHTML=`<div class="cb"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M19 33l9 9 17-19"/></svg><p>${esc(t)}</p></div>`; document.body.appendChild(el); petals(12); chime(false); setTimeout(()=>{ el.remove(); praising=false; cb&&cb(); }, RM()?500:950); }
+
+// ---------- 連續圖 ----------
+let FLIPS=[];
+const flipTag = frames => frames&&frames.length ? `<div class="flip" data-flip>${frames.map(([src],i)=>`<img src="${src}" alt="" class="${i===0?'on':''}">`).join('')}<div class="fd">${frames.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</div><div class="cap" data-caps='${JSON.stringify(frames.map(f=>f[1])).replace(/'/g,'&#39;')}'>${esc(frames[0][1])}</div></div>` : `<div class="noimg">示範圖之後補上</div>`;
+function startFlips(){ FLIPS.forEach(clearInterval); FLIPS=[]; document.querySelectorAll('[data-flip]').forEach(el=>{ const imgs=[...el.querySelectorAll('img')], dots=[...el.querySelectorAll('.fd i')], cap=el.querySelector('.cap'), caps=JSON.parse(cap.dataset.caps); let k=0; if(RM()||imgs.length<2) return; FLIPS.push(setInterval(()=>{ k=(k+1)%imgs.length; imgs.forEach((im,i)=>im.classList.toggle('on',i===k)); dots.forEach((d,i)=>d.classList.toggle('on',i===k)); cap.textContent=caps[k]; if(el.dataset.steps) el.parentElement.querySelectorAll('.bigsteps li').forEach((li,i)=>li.classList.toggle('on',i===k)); },el.dataset.steps?2600:2200)); }); }
+async function fillQP(){ const els=document.querySelectorAll('img[data-qp]'); if(!els.length) return; await demoP; els.forEach(el=>{ const d=JSON.parse(el.dataset.qp), u=d.src==='user'&&S.ph.img&&S.ph.lm; el.src=quadPhoto(u?S.ph.img:DEMO_IMG, u?S.ph.lm:DEMO_LM, d.qs, d.main, d.w||520, d.labels===false?false:LV); }); }
+const qpTag=(qs,main,opt={},cls='')=>`<img class="${cls}" data-qp='${JSON.stringify({qs,main,...opt}).replace(/'/g,'&#39;')}' alt="身體四個區塊的緊繃程度">`;
+async function fillPtEx(){ const els=document.querySelectorAll('img[data-ptex]'); if(!els.length) return; await demoP;
+  els.forEach(el=>{ const keys=el.dataset.ptex.split(','), L=DEMO_LM, Hb=L.heL[1]-L.earL[1], pts=keys.map(k=>L[k+'L']), pad=Hb*.07;
+    let x0=Math.min(...pts.map(q=>q[0]))-pad, x1=Math.max(...pts.map(q=>q[0]))+pad, y0=Math.min(...pts.map(q=>q[1]))-pad, y1=Math.max(...pts.map(q=>q[1]))+pad; if(keys.includes('ic')){ x1=L.icR[0]+pad; }
+    const box=fitBox([x0,y0,x1,y1],1), W=320, sc=W/(box[2]-box[0]), c=document.createElement('canvas'); c.width=W; c.height=Math.round((box[3]-box[1])*sc); const g=c.getContext('2d'); drawCrop(g,DEMO_IMG,box,W,c.height);
+    const P=q=>[(q[0]-box[0])*sc,(q[1]-box[1])*sc]; drawMLines(g,P,L,keys,W);
+    keys.forEach((k,i)=>(k==='ic'?['L','R']:['L']).forEach(sd=>{ const [x,y]=P(L[k+sd]); g.beginPath(); g.arc(x,y,11,0,7); g.fillStyle='#7a5638'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); g.fillStyle='#fff'; g.font='bold 13px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(i+1),x,y+1); }));
+    el.src=c.toDataURL('image/jpeg',.88); }); }
+async function fillPtStrip(){ const els=document.querySelectorAll('img[data-pt]'); if(!els.length) return; await demoP; const Hb=DEMO_LM.heL[1]-DEMO_LM.earL[1];
+  els.forEach(el=>{ const [x,y]=DEMO_LM[el.dataset.pt+'L'], sz=Hb*.13, c=document.createElement('canvas'); c.width=c.height=232; const g=c.getContext('2d'); g.drawImage(DEMO_IMG,x-sz/2,y-sz/2,sz,sz,0,0,232,232); el.src=c.toDataURL('image/jpeg',.85); }); }
+async function fillKnee(){ for(const el of document.querySelectorAll('img[data-kx]')) el.src=await kneeExample(el.dataset.kx); }
+
+// ---------- 畫面 ----------
+function stageBar(){ const n=FLOW[S.i], cur=STAGE_OF(n); if(!cur||n==='scan'||n==='result') return ''; const inStage=FLOW.filter(x=>STAGE_OF(x)===cur), pos=inStage.indexOf(n); return `<div class="stages">${STAGES.map((s,k)=>{ const st=(k+1)<cur?'done':(k+1)===cur?'now':''; return `<div class="stg ${st}" style="--p:${Math.round(((pos+1)/inStage.length)*100)}%"><i></i>${s}</div>`; }).join('')}</div>`; }
+function note(t){ return S.doc&&t?`<div class="note"><span class="h">醫師檢視｜設計說明</span>${esc(t)}</div>`:''; }
+const NOBACK=['cover','scan','result'];
+const ansOf = () => ({a:S.a, mv:S.mv, cmp:S.crops?S.cmp:null, meas:S.crops&&S.ph.lm?measure(S.ph.lm):null, mz:S.crops&&S.ph.lm?measureCues(S.ph.lm):null});
+function render(){
+  const n=FLOW[S.i];
+  if(n==='inter'||n==='scan'||(n==='result'&&!S.res)) S.res=score(CFG, ansOf());
+  if(n==='result') saveEntry();
+  const V={cover:vCover, brief:vBrief, pre:vPre, axes:vAxes, rw1:()=>vReward(1), rw2:()=>vReward(2), rw3:()=>vReward(3), ph1:vPh1, ph2:vPh2, ph3:vPh3, ph4:vPh4, look:vLook, inter:vInter, scan:vScan, result:vResult};
+  const body = V[n]?V[n]() : n[0]==='Q'?vQ(n) : n[0]==='M'?vMove(n) : n[0]==='K'?vPts(n) : vCmp(n);
+  const on=S.snd&&AU.on, left=NOBACK.includes(n)?'<span>時空身體地圖・空間篇</span>':`<button class="bk" data-act="back">‹ 上一步</button>`;
+  $('#app').innerHTML = `${PREVIEW?'<div class="pv">醫師預覽模式：正在使用你在後台編輯的設定</div>':''}<div class="top">${left}<div class="r"><button data-act="snd" aria-pressed="${on}">${on?'音樂 開':'音樂 關'}</button><button data-act="doc" aria-pressed="${S.doc}">醫師檢視</button></div></div>${stageBar()}${body}${n==='cover'?'<p class="foot">衛教內容僅供參考，個人狀況請由醫師判斷</p>':''}`;
+  $('#fab').classList.toggle('up', n==='result');
+  Tele.screen(n==='inter'?'inter'+(S.slide+1):n==='result'?'report'+(S.rp+1):n);
+  after(n); railUpdate(n); const y=window.scrollY; if(y>0) window.scrollTo({top:0, behavior: y<900&&!RM()?'smooth':'auto'});
+}
+// ---------- 桌機版：左側進度欄（手機版由 CSS 隱藏） ----------
+function railUpdate(n){ const ol=document.querySelector('[data-rail-steps]'); if(!ol) return; const cur=STAGE_OF(n);
+  const cnt=[0,QS.length,MOVES.length,TRIAL?0:FLOW.filter(x=>STAGE_OF(x)===3).length,1], sub=['',QS.length+' 個問題',MOVES.length+' 個小動作','一張背面照','你的身體地圖'];
+  ol.innerHTML=STAGES.map((t,k)=>{ const st=(k+1)<cur||n==='result'&&k<3?'done':(k+1)===cur?'now':''; return `<li class="${st}"><i>${st==='done'?'✓':k+1}</i><b>${t}</b><span>${sub[k+1]}</span></li>`; }).join('');
+  const meta=document.querySelector('[data-rail-meta]'); if(meta){ const left=Math.max(0, FLOW.indexOf('result')-S.i); meta.textContent = cur===0?'約 5 分鐘，隨時可以按「上一步」':n==='result'?'完成了，往右看你的身體地圖':`還有大約 ${left} 個畫面`; } }
+// 鍵盤：Enter 下一步、← 上一步（輸入框裡不作用）
+document.addEventListener('keydown', e=>{ const t=e.target; if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)) return; if(e.altKey||e.ctrlKey||e.metaKey) return;
+  if(e.key==='Enter'&&!(t&&(t.tagName==='BUTTON'||t.tagName==='A'))){ const b=[...document.querySelectorAll('#app [data-act=next]')].find(x=>!x.disabled&&x.offsetParent); if(b){ e.preventDefault(); b.click(); } }
+  if(e.key==='ArrowLeft'){ const b=document.querySelector('#app [data-act=back]'); if(b){ e.preventDefault(); b.click(); } } });
+const go=d=>{ S.zoom=1; S.i=Math.max(0,Math.min(FLOW.length-1,S.i+d)); render(); };
+const next=()=>go(1), back=()=>go(-1);
+
+function vCover(){ const H=hist(), role=Tele.role;
+  return `<div class="card"><div class="vlabel">空間篇</div>
+    <span class="kicker" ${F(0)}>中醫師的身體自我修復學</span>
+    <h1 class="mark" ${F(.1)} style="padding-right:40px">時空身體地圖</h1>
+    <div class="hero2" ${F(.2)}><div class="fig" id="hfig"><img alt=""><img alt=""><i class="scan"></i></div>
+      <div class="vt" id="hvt"></div><div class="hl" id="hl"><em></em><small></small></div></div>
+    <p class="lead" ${F(.4)} style="text-align:center;margin:0">花大約 5 分鐘、拍一張背面照，<br>看看你身體哪一區的空間比較緊，<br>再告訴你課程從哪裡學起。</p>
+    <div ${F(.45)}><p class="muted sm" style="margin-bottom:4px">試用身分（幫助我們分析）：</p><div class="role">${['醫師','製課人員','一般試用'].map(r=>`<button class="opt" data-act="role" data-v="${r}" aria-pressed="${role===r}">${r}</button>`).join('')}</div></div>
+    ${H.length?`<div class="clue" ${F(.5)}><b>歡迎回來！你已經記錄 ${H.length} 次了</b><div class="histrow">${H.slice(-4).map(e=>`<div class="hm">${qpTag(qsOf(e),e.m,{w:150,labels:false})}<span>${esc(e.d)}</span></div>`).join('')}</div></div>`:''}
+    <button class="btn" data-act="start" ${F(.55)}>${H.length?'開始今天的紀錄':'開始'}</button>
+    <details><summary class="muted ui">我有之前的「身體紀錄碼」</summary><textarea id="codein" placeholder="貼上 SK1- 開頭的紀錄碼" style="margin-top:8px"></textarea><button class="btn ghost small" data-act="importcode" style="margin-top:8px">讀取紀錄</button></details>
+    ${S.doc?`<button class="btn ghost small" data-act="demohist">載入示範紀錄（模擬前兩次）</button>`:''}
+  </div>${note('定位：增加學習體驗，不做精準醫療評估〔11/9 例會〕。醫師要調整題目、判斷邏輯、結果解釋，請到「醫師後台」（doctor.html）。')}`; }
+// 首頁：中醫線圖輪播
+const HERO=[{n:'全身',b:[169,28,836,1485],t:'形有餘地　氣自流通',s:'身體留得出空間，才動得開'},
+  {n:'肩頸',b:[282,28,733,432],t:'一處受困　四方代償',s:'一個地方卡住，旁邊就得幫忙'},
+  {n:'手臂手指',b:[150,270,450,900],t:'三心同面　其轉自如',s:'手、肘、胸口，轉得到同一面'},
+  {n:'腰背',b:[338,330,677,760],t:'痛處　未必是病所',s:'會痛的，常是在幫忙的那一邊'},
+  {n:'臀腿',b:[338,650,714,1225],t:'上下左右　各守其位',s:'身體分四區，看誰在多出力'},
+  {n:'腳踝腳趾',b:[310,1190,760,1490],t:'根基一偏　節節相隨',s:'腳跟一歪，往上都跟著調'}];
+function startHero(){ clearInterval(window._hero); const fig=$('#hfig'); if(!fig) return; const ims=[...fig.querySelectorAll('img')], vt=$('#hvt'), hl=$('#hl'); let k=0, cur=0;
+  const place=(im,h)=>{ const CW=fig.clientWidth, CH=fig.clientHeight, [x0,y0,x1,y1]=h.b, sc=(h.n==='全身'?Math.min:Math.max)(CW/(x1-x0),CH/(y1-y0))*(h.n==='全身'?.96:1.02); im.style.width=1024*sc+'px'; im.style.left=(CW/2-(x0+x1)/2*sc)+'px'; im.style.top=(CH/2-(y0+y1)/2*sc)+'px'; };
+  const show=()=>{ const h=HERO[k], idx=k, im=ims[cur]; im.src='../img/tcm_line.jpg'; place(im,h); im.classList.remove('drift'); void im.offsetWidth; im.classList.add('on','drift'); ims[1-cur].classList.remove('on');
+    vt.classList.remove('on'); hl.classList.remove('on'); setTimeout(()=>{ vt.innerHTML=h.t.split('　').map(x=>`<b>${esc(x)}</b>`).join('')+`<span>${esc(h.s)}</span>`; hl.querySelector('em').textContent=h.n; hl.querySelector('small').textContent=String(idx+1).padStart(2,'0')+' ／ '+String(HERO.length).padStart(2,'0'); vt.classList.add('on'); hl.classList.add('on'); },RM()?0:500);
+    cur=1-cur; k=(k+1)%HERO.length; };
+  show(); if(!RM()) window._hero=setInterval(()=>{ if(!document.body.contains(fig)) return clearInterval(window._hero); show(); },4200); }
+function vAxes(){ const A=EX.axes, n=A.items.length, k=S.ax||0, last=n+1, dots=`<div class="axprog">${Array.from({length:n+2},(_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</div>`;
+  if(k===0) return `<div class="card"><span class="kicker" ${F(0)}>先認識「空間」</span><h2 class="mark" ${F(.1)}>${esc(A.intro.t)}</h2>
+    <div class="axhero p0" id="axh" ${F(.2)}><div class="fig"><img class="b" src="../img/tcm_line.jpg" alt=""><img class="s" src="../img/tcm_side.jpg" alt="">
+      <svg viewBox="0 0 100 150" preserveAspectRatio="none"><g class="g ud"><path d="M90 18 V132 M86 24 L90 18 L94 24 M86 126 L90 132 L94 126"/><path class="d" d="M8 50 H92"/><text x="84" y="14">上</text><text x="84" y="142">下</text></g>
+        <g class="g lr"><path d="M10 58 H90 M16 54 L10 58 L16 62 M84 54 L90 58 L84 62"/><path class="d" d="M50 6 V146"/><text x="6" y="52">左</text><text x="88" y="52">右</text></g>
+        <g class="g fb"><path d="M22 60 H78 M28 56 L22 60 L28 64 M72 56 L78 60 L72 64"/><text x="16" y="54">前</text><text x="78" y="54">後</text></g>
+        <g class="g io"><ellipse cx="41" cy="94" rx="9" ry="3"/><ellipse cx="59" cy="94" rx="9" ry="3"/><text x="28" y="106">內轉</text><text x="58" y="106">外轉</text></g></svg></div>
+      <div class="vt"><span class="w"><b class="v0">上下</b><b class="v1">左右</b><b class="v2">前後內外</b></span><span>${esc(A.intro.s)}</span></div></div>
+    <p class="lead" ${F(.5)}>${esc(A.intro.body)}</p>${dots}<button class="btn" data-act="axnext" ${F(.7)}>看看這四組方向 ›</button></div>`;
+  if(k===last) return `<div class="card"><span class="kicker">先認識「空間」</span><h2 class="mark">${esc(A.final.t)}</h2>
+    <div class="axfin"><div class="c on" ${F(.1)}><div class="im"><img src="../img/tcm_line.jpg" alt=""></div><b>這個工具</b><span>上下・左右</span><p>${esc(A.final.a)}</p></div><div class="plus" ${F(.35)}>＋</div>
+      <div class="c" ${F(.5)}><div class="im"><img src="../img/tcm_side.jpg" alt=""></div><b>課程裡</b><span>前後・內外</span><p>${esc(A.final.b)}</p></div></div>
+    <p class="axend" ${F(.8)}>${esc(A.final.c)}</p>${dots}<button class="btn" data-act="next" ${F(1)}>開始我的探索</button></div>`;
+  const it=A.items[k-1];
+  return `<div class="card"><span class="kicker">先認識「空間」</span><h2 class="mark">${esc(A.t)}</h2>
+  <div class="ax ax-${it.k}" id="ax"><div class="axfig"><img src="${it.k==='io'?'../img/tcm_organs.jpg':'../img/tcm_line.jpg'}" alt=""><i class="a1"></i><i class="a2"></i><b class="l1"></b><b class="l2"></b><svg class="rot" viewBox="0 0 100 60"><g class="rg r1"><ellipse cx="34" cy="30" rx="13" ry="5"/><path d="M47 30 l-5 -4 M47 30 l-5 3"/></g><g class="rg r2"><ellipse cx="66" cy="30" rx="13" ry="5"/><path d="M53 30 l5 -4 M53 30 l5 3"/></g><text x="34" y="46" text-anchor="middle">往內轉</text><text x="66" y="46" text-anchor="middle">往外轉</text></svg></div>
+    <div class="axtx"><div class="axname ${it.name.length>2?'long':''}">${esc(it.name)}</div><p>${esc(it.d)}</p><span class="axbadge ${it.on?'on':''}">${it.on?'✓ 這個工具會幫你看':'→ 課程裡會教'}</span>${it.note?`<p class="muted sm">${esc(it.note)}</p>`:''}</div></div>
+  <div class="axdots">${A.items.map((x,i)=>`<button data-act="axgo" data-i="${i+1}" class="${i+1===k?'on':''} ${x.on?'yes':''}">${esc(x.name)}</button>`).join('')}</div>
+  ${dots}<button class="btn" data-act="axnext">${k===n?'所以這一篇…':'下一組方向'} ›</button></div>`; }
+function startAxHero(){ clearInterval(window._axh); const h=$('#axh'); if(!h) return; let p=0; if(RM()) return; window._axh=setInterval(()=>{ if(!document.body.contains(h)) return clearInterval(window._axh); p=(p+1)%3; h.className='axhero p'+p; },2000); }
+function vPre(){ const P=EX.pre, v=S.a.struct;
+  return `<div class="card"><span class="kicker">開始之前</span><h2 class="mark">${esc(P.t)}</h2><ol class="bigsteps pre">${P.items.map((t,i)=>`<li class="on" ${F(.1+i*.15)}><b>${i+1}</b>${esc(t)}</li>`).join('')}</ol>
+    <h3 ${F(.6)}>${esc(P.ask)}</h3><div class="row" ${F(.7)}>${['有','沒有'].map(o=>`<button class="opt c" data-act="ans" data-q="struct" data-v="${o}" aria-pressed="${v===o}">${o}</button>`).join('')}</div></div>`; }
+function vBrief(){ const it=[['../img/step_ask.jpg','問一問',QS.length+' 個簡單的問題'],['../img/m1b.jpg','動一動',MOVES.length+' 個小動作'],['../img/photo_setup.jpg','比一比','一張背面照'],['../img/warm_thanks.jpg','看結果','你的身體地圖']];
+  return `<div class="card"><h2 class="mark">我們會一起做四件事</h2><div class="pgrid">${it.map(([src,t,d],i)=>`<div class="pcard" style="cursor:default" ${F(.05+i*.1)}><img src="${src}" alt=""><span><b>${i+1}. ${t}</b>　<span class="muted sm">${d}</span></span></div>`).join('')}</div><p class="muted">沒有對錯，照你的感覺選就好。建議戴上耳機。</p><button class="btn" data-act="next">好，開始</button></div>`; }
+function vQ(id){
+  const q=QS.find(x=>x.id===id), k=QS.indexOf(q)+1, v=S.a[q.key]; let ui='';
+  if(q.type==='bodymap'){ const sel=v||[], t=ZT[q.zone||0], b=t.box, here=sel.filter(x=>t.parts.includes(x.slice(2)));
+    ui=`<div class="zt" style="pointer-events:none">${ZT.slice(0,3).map((z,i)=>`<button aria-pressed="${(q.zone||0)===i}" tabindex="-1">${i+1}. ${z.name}</button>`).join('')}</div>
+      <div class="pmap"><img data-dc="${b.join(',')}" alt="${t.name}">${hsBtns(t.parts,b,sel,'zone')}</div>
+      <div class="row"><button class="btn ghost" data-act="zonenone" data-zone="${q.zone||0}">這一區沒有</button><button class="btn" data-act="zonedone" ${here.length?'':'disabled'}>好了${here.length?`（${here.length}）`:''}</button></div>`;
+  } else if(q.type==='partmap'){ const sel=Array.isArray(v)?v:[], extra=q.front?['肚子（前面）','胸口（前面）','臉（前面）']:[];
+    ui=`${ZT.slice(0,3).map(t=>`<p class="zh">${esc(t.name)}</p><div class="pmap"><img data-dc="${t.box.join(',')}" alt="${esc(t.name)}">${hsBtns(t.parts,t.box,sel,'pz',q.key)}</div>`).join('')}
+      ${extra.length?`<div class="opts grid">${extra.map(o=>{ const z='F-'+o, on=sel.includes(z); return `<button class="opt c" data-act="pz" data-q="${q.key}" data-z="${z}" aria-pressed="${on}">${o}</button>`; }).join('')}</div><p class="muted sm">在圖上畫出疤的形狀，下一版會做。</p>`:''}
+      <div class="row"><button class="btn ghost" data-act="pznone" data-q="${q.key}">沒有</button><button class="btn" data-act="pzdone" ${sel.length?'':'disabled'}>好了${sel.length?`（${sel.length}）`:''}</button></div>`;
+  } else if(q.type==='quadmap'){ const fb=fitBox(bodyBox(DEMO_LM,1e9,1e9),.6), mx=(DEMO_LM.shL[0]+DEMO_LM.shR[0]+DEMO_LM.hipL[0]+DEMO_LM.hipR[0])/4, hy=(DEMO_LM.hipL[1]+DEMO_LM.hipR[1])/2, X=(mx-fb[0])/(fb[2]-fb[0])*100, Y=(hy-fb[1])/(fb[3]-fb[1])*100;
+    const Z={LU:[0,0,X,Y,'左手・左肩'],RU:[X,0,100-X,Y,'右手・右肩'],LD:[0,Y,X,100-Y,'左腳・左膝'],RD:[X,Y,100-X,100-Y,'右腳・右膝']};
+    ui=`<div class="pmap"><img data-dc="${fb.join(',')}" alt="從背後看的人">${Object.entries(Z).map(([qq,[l,t,w,h,lab]])=>`<button class="qz2 ${v===qq?'on':''}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%" data-act="ansq" data-q="${q.key}" data-v="${qq}">${lab}</button>`).join('')}</div><button class="btn ghost" data-act="ans" data-q="${q.key}" data-v="none">沒有</button>`;
+  } else if(q.type==='pics'&&q.multi){ const sel=Array.isArray(v)?v:[]; ui=`<div class="pgrid">${q.o.map((o,i)=>`<button class="pcard" data-act="pick" data-q="${q.key}" data-v="${esc(o)}" aria-pressed="${sel.includes(o)}">${q.pics&&q.pics[i]?`<img src="${q.pics[i]}" alt="">`:''}<span>${esc(o)}</span></button>`).join('')}</div><button class="btn" data-act="pzdone" ${sel.length?'':'disabled'}>好了${sel.length?`（${sel.length}）`:''}</button>`;
+  } else if(q.type==='pics'){ ui=`<div class="pgrid">${q.o.map((o,i)=>`<button class="pcard" data-act="ans" data-q="${q.key}" data-v="${esc(o)}" aria-pressed="${v===o}">${q.pics&&q.pics[i]?`<img src="${q.pics[i]}" alt="">`:''}<span>${esc(o)}</span></button>`).join('')}</div>`;
+  } else { ui=`<div class="opts">${(q.o||[]).map(o=>`<button class="opt" data-act="ans" data-q="${q.key}" data-v="${esc(o)}" aria-pressed="${v===o}">${esc(o)}</button>`).join('')}</div>`; }
+  return `<div class="card"><span class="kicker">問一問　${k} / ${QS.length}</span><h2 class="mark">${esc(q.t)}${idc(q.id)}</h2>${q.sub?`<p class="muted">${esc(q.sub)}</p>`:''}${ui}${q.why?`<details class="why"><summary>醫師為什麼問這個？</summary><p>${esc(q.why)}</p></details>`:''}</div>${note(q.note)}`; }
+function vReward(n){ const R={1:{t:'問題都回答完了',s:'第 1 段完成',quote:'痛的地方很常是在替別人扛的地方，它是受害者不是兇手。',say:'你說會痛的地方，我們先記下來，不急著下結論。接下來動一動，去找真正「動不了」的地方。',btn:'開始動一動'},2:{t:'動作都做完了',s:'第 2 段完成',quote:'分辨「卡住」和「在用力」。',say:'卡住，是那裡太緊、轉不開；很用力，是身體正在幫忙撐。你已經開始練習分辨了，很不簡單。',btn:'下一步：拍一張背面照'},3:{t:'左右都比完了',s:'第 3 段完成',quote:'痛的地方先放著，去找「動不了」的地方。',say:'你剛剛做的，就是醫師在診間每天在做的事：仔細看左右哪裡不一樣。',btn:'下一步'}}[n], C=2*Math.PI*40;
+  return `<div class="card bigcele"><svg class="ring" viewBox="0 0 96 96" ${F(0)}><circle class="bg" cx="48" cy="48" r="40"/><circle class="fg" id="ringfg" cx="48" cy="48" r="40" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-(n-1)/3)}" transform="rotate(-90 48 48)"/><text x="48" y="55" text-anchor="middle" style="font-size:20px;fill:var(--brown);font-family:var(--fu)">${n}/3</text></svg>
+    <span class="kicker" ${F(.15)}>${R.s}</span><h2 ${F(.25)}>${R.t}</h2><p ${F(.35)}>${['你做得很好','你很認真','你好棒'][n-1]}，獲得一張訊號卡：</p>
+    <div class="clue" style="text-align:left" ${F(.5)}><div class="quote">${esc(R.quote)}<small>黃獻銘醫師</small></div><p class="muted">${esc(R.say)}</p></div><button class="btn" data-act="next" ${F(.65)}>${R.btn}</button></div>`; }
+function vMove(id){ const m=MOVES.find(x=>x.id===id), k=MOVES.indexOf(m)+1, v=S.mv[m.id]||{}, sides=['左邊','右邊','兩邊差不多','兩邊都很難'], feel=Object.keys(CFG.logic.feelWeight), lr=v.side==='左邊'||v.side==='右邊', both=v.side==='兩邊都很難', step2=(lr&&!v.feel)||(both&&(!v.feelL||!v.feelR)), fk=both?(!v.feelL?'feelL':'feelR'):'feel', fside=both?(!v.feelL?'左邊':'右邊'):v.side;
+  return `<div class="card"><span class="kicker">動一動　${k} / ${MOVES.length}</span><h2 class="mark">${esc(m.name)}</h2>
+    ${step2&&m.compare?`<div class="ex2">${m.compare.map(([src,cap],i)=>`<figure class="${i?'bad':''}"><img src="${src}" alt=""><figcaption>${cap}</figcaption></figure>`).join('')}</div>`:flipTag(m.frames)}
+    ${m.safety&&!step2?`<p class="safety">⚠ ${esc(m.safety)}</p>`:''}
+    ${m.timer&&!step2?`<div class="row" style="align-items:center"><div class="timer" id="tm" style="flex:none;width:60px">10</div><button class="btn ghost" data-act="timer">幫我數 10 秒</button></div>`:''}
+    ${!step2?`<h3>${esc(m.ask)}${idc(m.id)}</h3><div class="opts grid">${sides.map(o=>`<button class="opt c" data-act="mv" data-m="${m.id}" data-k="side" data-v="${o}" aria-pressed="${v.side===o}">${o}</button>`).join('')}</div>`
+      :`<h3>${both?`兩邊都很難。先說${fside}：`:''}${esc(fside)}的感覺，比較像哪一種？</h3><div class="opts">${feel.map(o=>`<button class="opt" data-act="mv" data-m="${m.id}" data-k="${fk}" data-v="${o}">${o}</button>`).join('')}</div><button class="btn ghost small" data-act="mvreset" data-m="${m.id}" style="align-self:center">重選左右</button>`}
+  ${m.why?`<details class="why"><summary>醫師為什麼要你做這個？</summary><p>${esc(m.why)}</p></details>`:''}</div>${note(m.note)}`; }
+function vPh1(){ const D=CFG.sources.dress, st=CFG.sources.stance; return `<div class="card"><span class="kicker">比一比｜拍一張背面照</span><h2 class="mark">${esc(D.t||'照片要拍成這樣')}</h2>
+  <div class="dref" id="dref"><figure><img src="${D.male}" alt="男生背面範例"><figcaption>${esc(D.maleCap)}</figcaption></figure><figure class="df"><img src="${D.female}" alt="女生背面範例"><figcaption>${esc(D.femaleCap)}</figcaption></figure>
+  <div class="dcalls">${D.calls.map((c,i)=>`<div class="dc" ${F(.1+i*.08)}>${esc(c[0])}</div>`).join('')}</div><svg class="dline"></svg></div>
+  <div class="dpill">${esc(D.foot)}</div>
+  ${D.zoom?`<figure class="zoom"><img src="${D.zoom}" alt="髂骨位置"><figcaption>${esc(D.zoomCap||'')}</figcaption></figure>`:''}${note(D.note)}
+  <div class="ex2">${[[st.ok,'✓ '+st.t,''],[st.no,'✗ '+st.bad,'bad']].map(([src,cap,c])=>`<figure class="${c}"><img src="${src}" alt=""><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>
+  <p class="muted sm">${esc(st.tip)}</p><button class="btn" data-act="next">看怎麼拍</button></div>`; }
+function layoutDref(){ const R=$('#dref'); if(!R) return; const fi=R.querySelector('.df img'), cs=R.querySelector('.dcalls'), sv=R.querySelector('.dline'); if(!fi.complete||!fi.naturalWidth){ fi.onload=layoutDref; return; }
+  const rb=R.getBoundingClientRect(), ib=fi.getBoundingClientRect(); cs.style.height=ib.height+'px'; const calls=CFG.sources.dress.calls;
+  sv.setAttribute('viewBox',`0 0 ${rb.width} ${rb.height}`); sv.innerHTML=[...cs.children].map((el,i)=>{ const b=el.getBoundingClientRect(), x1=b.left-rb.left, y1=b.top-rb.top+b.height/2, x2=ib.left-rb.left+ib.width*calls[i][1]/100, y2=ib.top-rb.top+ib.height*calls[i][2]/100;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x2}" cy="${y2}" r="3"/>`; }).join(''); }
+window.addEventListener('resize',()=>{ if(FLOW[S.i]==='ph1') layoutDref(); });
+function vPh2(){ const st=CFG.sources.photoSteps;
+  return `<div class="card"><span class="kicker">比一比｜怎麼拍</span><h2 class="mark">用手機直直的錄影</h2><div class="flip big" data-flip data-steps="1">${st.map(([src],i)=>`<img src="${src}" alt="" class="${i===0?'on':''}">`).join('')}<div class="fd">${st.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</div><div class="cap" hidden data-caps='${JSON.stringify(st.map(f=>f[1])).replace(/'/g,'&#39;')}'></div></div>
+  <ol class="bigsteps">${st.map(([,t],i)=>`<li class="${i===0?'on':''}"><b>${i+1}</b>${esc(t)}</li>`).join('')}</ol><button class="btn" data-act="next">錄好了，下一步</button></div>`; }
+function vPh3(){ const sh=CFG.sources.photoShot; return `<div class="card"><span class="kicker">比一比｜選照片</span><h2 class="mark" style="font-size:30px">${esc(sh.t)}</h2>
+  <img class="photo-r" src="${sh.img}" alt="" style="width:100%;height:38vh;object-fit:cover;object-position:50% 47%"><p class="lead">${esc(sh.sub)}</p>
+  <label class="btn" for="file">選這張截圖</label><input type="file" id="file" accept="image/*"><button class="btn ghost" data-act="demo">先用示範照片試試看</button>
+  <p class="muted sm">照片只在你的手機裡，不會傳出去。</p><div id="phmsg"></div><button class="btn ghost small" data-act="skipphoto" style="align-self:center">這次先不拍照</button></div>`; }
+function vPh4(){ return `<div class="card"><span class="kicker">比一比｜先把照片擺正</span><h2 class="mark">照片有歪嗎？</h2>
+  <p class="muted">找照片裡一條應該是直的線，例如門框、牆角、柱子。把兩個圓點拖到那條線上，電腦就會把照片轉正。</p>
+  <div class="stagewrap"><canvas id="lv"></canvas></div><p class="muted sm" id="lvdeg" style="text-align:center">目前歪 0.0°</p>
+  <div class="row"><button class="btn ghost" data-act="next">照片是正的，下一步</button><button class="btn" data-act="level">照這條線擺正</button></div>
+  <details class="why"><summary>為什麼要擺正？</summary><p>黃醫師之前的版本會先做這一步。照片只要歪一點點，左右的高低、角度就會跟著歪，判讀會差很多。</p></details></div>`; }
+function drawLevel(){ const cv=$('#lv'); if(!cv||!S.ph.img) return; const img=S.ph.img, W=Math.min(720,img.width), sc=W/img.width, H=Math.round(img.height*sc); cv.width=W; cv.height=H; const g=cv.getContext('2d'); g.drawImage(img,0,0,W,H);
+  const L=S.lvl||(S.lvl=[[img.width*.12,img.height*.12],[img.width*.12,img.height*.8]]), P=q=>[q[0]*sc,q[1]*sc], a=P(L[0]), b=P(L[1]);
+  g.strokeStyle='#e7b86f'; g.lineWidth=3; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); [a,b].forEach(([x,y])=>{ g.beginPath(); g.arc(x,y,12,0,7); g.fillStyle='rgba(192,57,43,.9)'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); });
+  const deg=Math.atan2(L[1][0]-L[0][0], L[1][1]-L[0][1])*180/Math.PI; const t=$('#lvdeg'); if(t) t.textContent=`目前歪 ${Math.abs(deg).toFixed(1)}°`;
+  let drag=null; const pos=ev=>{ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left)*img.width/r.width,(ev.clientY-r.top)*img.height/r.height]; };
+  cv.onpointerdown=ev=>{ const q=pos(ev), d=L.map(p=>Math.hypot(p[0]-q[0],p[1]-q[1])), i=d[0]<d[1]?0:1; if(d[i]<img.width*.08){ drag=i; cv.setPointerCapture(ev.pointerId); ev.preventDefault(); } };
+  cv.onpointermove=ev=>{ if(drag==null) return; L[drag]=pos(ev); drawLevel(); }; cv.onpointerup=()=>{ drag=null; }; }
+function vPts(id){ const p=PTS.find(x=>x.id===id), k=PTS.indexOf(p);
+  if(p.outline) return `<div class="card"><span class="kicker">比一比｜確認位置　${k+1} / ${PTS.length}</span><h2 class="mark">${esc(p.name)}，描得對嗎？${idc(p.id)}</h2>
+  <div class="stagewrap"><canvas id="cv"></canvas></div><p class="muted sm">${esc(p.tip)}${SEG?'':' （這張照片電腦沒描出輪廓，中線會用估計的位置。）'}</p><p class="muted sm">黃色虛線是肩膀中間到腰的中間，用來看身體的中軸有沒有歪。描錯的地方用手指修，下一版會做。</p>
+  <button class="btn" data-act="ptok">對了，下一步</button></div>`;
+  return `<div class="card"><span class="kicker">比一比｜確認位置　${k+1} / ${PTS.length}</span><h2 class="mark">${esc(p.name)}的點，對嗎？${idc(p.id)}</h2>
+  ${k===0&&S.ph.feetWarn?`<div class="warnbox">看起來腳尖往外（外八），腳跟那題可能不準。<div class="row" style="margin-top:6px"><button class="btn small" data-act="reshoot">兩腳平行再拍一次</button><button class="btn ghost small" data-act="feetok">先用這張</button></div></div>`:''}
+  <div class="stagewrap"><canvas id="cv"></canvas></div><div class="zoomrow"><button class="opt c" data-act="zoom" data-v="-1">− 縮小</button><span class="muted sm">${S.zoom>1?'放大 '+S.zoom+' 倍':'原始大小'}</span><button class="opt c" data-act="zoom" data-v="1">＋ 放大</button></div>
+  <div class="ptex2"><img data-ptex="${p.keys.join(',')}" alt="正確位置範例"><ol>${p.keys.map((key,i)=>`<li><b>${i+1}. ${PT_NAME[key]}</b>${esc(MK_DESC[key])}</li>`).join('')}</ol></div>
+  ${p.keys.includes('hb')?`<div class="ex2"><figure><img src="../img/heel_lines_ok.jpg" alt=""><figcaption>✓ 接成一直線</figcaption></figure><figure class="bad"><img src="../img/heel_lines_out.jpg" alt=""><figcaption>✗ 折一個角＝往外倒</figcaption></figure></div>`:''}
+  <p class="muted sm">${esc(p.tip||'')} 紅點不對，用手指拖過去。${SHOW[p.id]?' 藍點是電腦從輪廓算出來的，不用動。':''}</p>
+  <button class="btn" data-act="ptok">對了，下一步</button></div>`; }
+function vLook(){ return `<div class="card"><span class="kicker">比一比｜先知道要看哪裡</span><h2 class="mark">等一下要比左右的 ${CMPS.length} 個地方</h2><div class="stagewrap"><canvas id="pv"></canvas></div>
+  <div class="opts grid">${CMPS.map((c,i)=>`<div class="opt" style="cursor:default;padding:8px 12px"><b style="color:var(--brown)">${i+1}</b>${esc(c.name)}${idc(c.id)}</div>`).join('')}</div><button class="btn" data-act="next">開始比</button></div>`; }
+function vCmp(id){ const c=CMPS.find(x=>x.id===id), k=CMPS.indexOf(c), v=S.cmp[c.key], cr=S.crops[c.key];
+  const img=c.type==='pair'?`<div class="pair"><figure><img src="${cr.L}" alt="你的左手">你的左手</figure><figure><img src="${cr.R}" alt="你的右手">你的右手</figure></div>`:`<img class="cmpimg" src="${cr.one}" alt="${esc(c.name)}放大圖">`;
+  return `<div class="card"><span class="kicker">比一比　${k+1} / ${CMPS.length}｜${esc(c.name)}</span><h2 class="mark">${esc(c.ask)}${idc(c.id)}</h2>${img}<p class="hint">👀 ${esc(c.how)}</p>
+    ${c.ex?`<div class="ex2 ${c.ex.length===1?'one':''}">${c.ex.map(([src,cap],i)=>`<figure class="${i?'bad':''}">${src.startsWith('gen:')?`<img data-kx="${src.slice(4)}" alt="">`:`<img src="${src}" alt="">`}<figcaption>${c.ex.length===1?'':i?'✗ ':'✓ '}${esc(cap)}</figcaption></figure>`).join('')}</div>`:''}
+    <div class="row"><button class="opt c" data-act="cmp" data-k="${c.key}" data-v="L" aria-pressed="${v==='L'}">左邊</button><button class="opt c" data-act="cmp" data-k="${c.key}" data-v="R" aria-pressed="${v==='R'}">右邊</button><button class="opt c" data-act="cmp" data-k="${c.key}" data-v="=" aria-pressed="${v==='='}">差不多</button></div></div>${note(c.note)}`; }
+function vInter(){ const SL=[
+  `<img class="hero" src="../img/warm_thanks.jpg" alt="" ${F(0)}><span class="kicker" ${F(.3)}>你完成了</span><p class="big" ${F(.5)}>謝謝你願意花這幾分鐘，好好看一次自己的身體。</p><p class="big" ${F(1.1)}>很多人一輩子都沒有這樣停下來觀察過。光是做完這一份，你就已經走在前面了。</p><p class="big" ${F(1.7)}>下面我們一起，一步一步看懂它。</p>`,
+  `<img class="hero" src="../img/tight_loose.jpg" alt="" ${F(0)}><h2 class="mark" ${F(.3)}>我們說的「空間」是什麼？</h2><p class="big" ${F(.5)}>穿太緊的外套，手就舉不起來。</p><p ${F(1)}>身體也一樣：哪裡太緊、轉不開，就是那裡的<b>空間不夠</b>。我們說的「空間」，就是<b>身體能不能鬆鬆地動</b>。</p><div class="quote" ${F(1.5)}>很像在穿寬鬆外衣的情況下換汗衫⋯但如果穿緊身衣就很難這麼做。<small>黃獻銘醫師</small></div>`,
+  `<img class="hero" src="../img/help_story.jpg" alt="" ${F(0)}><h2 class="mark" ${F(.3)}>痛的地方，不一定是源頭</h2><p class="big" ${F(.5)}>一個地方動不了，旁邊的地方就要多出力幫忙。</p><p ${F(1)}>比如左腳踝以前扭傷、轉不太開，走路時同一側的左腰就要多出力，久了反而是<b>左腰在痛</b>。真正要照顧的，是那個<b>動不了的地方</b>。</p>`], s=S.slide;
+  return `<div class="card inter">${SL[s]}<div class="dots">${SL.map((_,i)=>`<i class="${i===s?'on':''}"></i>`).join('')}</div><button class="btn" data-act="slide" ${F(s===0?2.1:1.8)}>${s<SL.length-1?'下一頁':'開始分析我的身體地圖'}</button></div>`; }
+function vScan(){ const steps=['讀取你回答的身體故事','比對動作的左右感覺','量照片上 '+PTS.reduce((n,p)=>n+p.keys.length*2,0)+' 個點的角度和距離','算出四個區塊的分數','畫出你的身體地圖'];
+  return `<div class="card scan"><span class="kicker">分析中</span><h2>正在整理你的身體地圖</h2><div class="scanimg"><img id="scanimg" alt=""><div class="grid"></div><i class="beam"></i></div><div class="pct mono" id="pct">0%</div><div class="bar"><i id="bar"></i></div><ul class="checks" id="checks">${steps.map(t=>`<li><i></i><span>${t}</span></li>`).join('')}</ul></div>`; }
+
+// ---------- 紀錄 ----------
+const HK='sk_hist_v1', hist=()=>ls(HK)||[], qsOf=e=>({LU:e.s[0]/100,RU:e.s[1]/100,LD:e.s[2]/100,RD:e.s[3]/100});
+function saveEntry(){ if(S.saved) return; S.saved=true; const r=S.res, H=hist(); S.entryId=Date.now();
+  const e={id:S.entryId, d:new Date().toLocaleDateString('zh-TW'), m:r.main, s:QUADS.map(k=>Math.round(r.qs[k]*100)), n:r.nAgree, p:(S.a.pain||[]).map(z=>(z[0]==='L'?'左':'右')+z.slice(2))}; H.push(e); ls(HK,H.slice(-60));
+  Tele.ev('complete',{k:r.main||'none', d:{s:e.s, secs:Math.round((Date.now()-S.t0)/1000), photo:S.ph.mode||'none'}});
+  api({type:'result', sid:Tele.sid, role:Tele.role, ver:Tele.ver, result:{main:r.main?QN[r.main]:'不明顯', s:e.s, n:r.nAgree, votes:r.votes.map(v=>v.label), answers:{...S.a, moves:S.mv, cmp:S.cmp, photo:S.ph.mode||'none'}}}); }
+function updEntry(p){ const H=hist(), e=H.find(x=>x.id===S.entryId); if(e){ Object.assign(e,p); ls(HK,H); } }
+function b64e(str){ const b=new TextEncoder().encode(str); let s=''; b.forEach(x=>s+=String.fromCharCode(x)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function b64d(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))); }
+const makeCode=()=>'SK1-'+b64e(JSON.stringify(hist()));
+function importCode(txt){ const m=(txt||'').trim().match(/SK1-([A-Za-z0-9_-]+)/); if(!m) return -1; try{ const arr=JSON.parse(b64d(m[1])); if(!Array.isArray(arr)) return -1; const H=hist(), ids=new Set(H.map(e=>e.id)); let n=0; arr.forEach(e=>{ if(e&&e.id&&Array.isArray(e.s)&&e.s.length===4&&!ids.has(e.id)){ H.push(e); n++; } }); H.sort((a,b)=>a.id-b.id); ls(HK,H.slice(-60)); return n; }catch(e){ return -1; } }
+function demoHist(){ const H=hist(), now=Date.now(), wk=7*864e5; const add=[{id:now-8*wk,s:[14,82,100,8],m:'LD',n:3},{id:now-4*wk,s:[10,64,96,4],m:'LD',n:2}].map(e=>({...e,d:new Date(e.id).toLocaleDateString('zh-TW'),p:['右肩膀'],demo:true})); ls(HK,[...H.filter(e=>!e.demo),...add].sort((a,b)=>a.id-b.id)); }
+
+// ---------- 報告書 ----------
+const SIDE_TXT=s=>s==='L'?'左邊':s==='R'?'右邊':'';
+function chartSVG(H){ const W=520,Hh=150,pl=28,pr=64,pt=12,pb=26,n=H.length,X=i=>pl+(n===1?0:i*(W-pl-pr)/(n-1)),Y=v=>pt+(1-v/100)*(Hh-pt-pb), col={LU:'#b3a593',RU:'#c49a6a',LD:'#7a5638',RD:'#9c8d7c'};
+  let g=[0,50,100].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" style="font-size:10px;fill:var(--muted);font-family:var(--fu)">${v}</text>`).join('');
+  QUADS.forEach((k,ki)=>{ const last=H[n-1].s[ki]; g+=`<polyline points="${H.map((e,i)=>`${X(i)},${Y(e.s[ki])}`).join(' ')}" fill="none" stroke="${col[k]}" stroke-width="${last>=50?3:1.6}"/>`+H.map((e,i)=>`<circle cx="${X(i)}" cy="${Y(e.s[ki])}" r="3" fill="${col[k]}"/>`).join('')+(last>=15?`<text x="${W-pr+8}" y="${Y(last)+4}" style="font-size:11px;fill:${col[k]};font-family:var(--fu)">${QN[k]} ${last}</text>`:''); });
+  g+=H.map((e,i)=>`<text x="${X(i)}" y="${Hh-6}" text-anchor="middle" style="font-size:10px;fill:var(--muted);font-family:var(--fu)">${esc(e.d)}</text>`).join(''); return `<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto">${g}</svg>`; }
+function changeSentence(H){ if(H.length<2) return ''; const f=H[0], l=H[H.length-1], k=l.m||f.m||'LD', ki=QUADS.indexOf(k), a=f.s[ki], b=l.s[ki]; const drops=QUADS.map((q,i)=>[q,f.s[i]-l.s[i],f.s[i],l.s[i]]).filter(d=>d[0]!==k&&d[1]>=10).sort((x,y)=>y[1]-x[1]); const extra=drops.length?`另外，${QN[drops[0][0]]}從 ${drops[0][2]} 降到 ${drops[0][3]}，輕鬆了很多，你的努力看得到！`:'';
+  if(b<=a-10) return `跟第一次比，${QN[k]}從 ${a} 降到 ${b}，身體比較輕鬆了，真的很棒！${extra}`; if(b>=a+10) return `這陣子${QN[k]}比較緊繃（${a} → ${b}）。沒關係，多換姿勢、早點休息，下次再看看。${extra}`; return `跟第一次比，${QN[k]}差不多（${a} → ${b}），穩穩的也很好。${extra}`; }
+const lvChip=v=>{ const L=levelOf(v,LV); return `<span class="lv" style="background:${L.color}">${esc(L.name)}</span>`; };
+const lvLegend=()=>`<div class="lvlegend"><span>緊繃程度：</span>${LV.map((L,i)=>`<span><i style="background:${L.color}"></i>${i?LV[i-1].max+1:0}–${L.max} ${esc(L.name)}</span>`).join('')}</div><p class="muted sm" style="text-align:center;margin:2px 0 0">四區互相比較，不是正常或不正常</p>`;
+function unitById(id){ return EX.units.find(u=>u.id===id)||EX.units[0]; }
+function reportPages(){
+  const r=S.res, H=hist(), prevs=H.filter(e=>e.id!==S.entryId), hasPhoto=!!S.crops, Q=r.main?EX.quadrants[r.main]:null;
+  const dots=n=>[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
+  const lean=!r.main&&r.lean?r.lean:null, ties=lean?QUADS.filter(k=>Math.abs(r.qs[k]-r.qs[lean])<.02):[], mv=r.main?Math.round(r.qs[r.main]*100):0, say=lean?`分數最高的是<em>「${ties.map(k=>QN[k]).join('」和「')}」</em>${lvChip(Math.round(r.qs[lean]*100))}<br><span class="sm">不過回答、動作、照片指向不同的地方，所以先不下定論。建議 4 週後再做一次，或請醫師親自看看。</span>`:r.main?`你最緊繃的地方是<em>「${QN[r.main]}」</em>${lvChip(mv)}<br><span class="sm">${esc(Q.area)}。${esc(Q.say)}</span>`:esc(EX.none.say);
+  const mainUnit=unitById(r.main?Q.unit:EX.none.unit), order=EX.unitOrder.map(x=>x==='*'?mainUnit:unitById(x)).filter((u,i,a)=>a.indexOf(u)===i);
+  const stuck=MOVES.find(m=>{ const v=S.mv[m.id]; return v&&(v.side==='左邊'||v.side==='右邊'); })||MOVES[0];
+  const cell=k=>{ const v=r.qs[k], a=Math.min(1,v/.8); const L=levelOf(Math.round(v*100),LV); return `<div class="${k===r.main?'hi':''}" style="background:${L.color};color:#fff"><b>${QN[k]}・${esc(L.name)}</b><span>${Math.round(v*100)}</span></div>`; };
+  const P=[];
+  P.push(['一眼看懂',`<span class="kicker" ${F(0)}>一眼看懂</span><div ${F(.1)}>${qpTag(r.qs,r.main||r.lean,{w:620,src:'user'},'mapimg')}${lvLegend()}</div>
+    <p class="say" ${F(.35)}>${say}</p>${r.main?`<div class="sure" ${F(.6)}>${dots(r.nAgree)}<span>${r.nAgree>=3?'三個提示都這樣說':'三個提示裡有兩個這樣說'}</span></div>`:''}${S.a.struct==='有'?`<div class="warnbox" ${F(.7)}>${esc(EX.pre.caveat)}</div>`:''}${TRIAL?`<div class="warnbox" ${F(.7)}>試用版只用了回答和動作。完整版會加上一張背面照，看得更準。</div>`:''}<p class="muted sm" ${F(.75)}>${esc(EX.disclaimer)}往後翻，看為什麼、今天可以做什麼。</p>`]);
+  if(prevs.length) P.push(['這段時間的變化',`<span class="kicker">這段時間的變化</span><h2 class="mark">你已經記錄 ${H.length} 次了</h2><div class="histrow">${H.slice(-6).map(e=>`<div class="hm ${e.id===S.entryId?'now':''}">${qpTag(qsOf(e),e.m,{w:150,labels:false})}<span>${esc(e.d)}${e.id===S.entryId?'（今天）':''}${e.demo?'＊':''}</span></div>`).join('')}</div>${chartSVG(H.slice(-6))}<p>${changeSentence(H.slice(-6))}</p>${H.some(e=>e.demo)?'<p class="muted sm">＊示範紀錄</p>':''}`]);
+  P.push(['為什麼這樣說',`<span class="kicker">為什麼這樣說</span><h2 class="mark">你今天找到 ${r.votes.length} 個提示</h2><div class="row" style="align-items:flex-start"><div style="flex:1">${hasPhoto?'<img id="annot" alt="" style="width:100%;border-radius:6px;max-height:40vh;object-fit:contain;background:#2a2420">':qpTag(r.qs,r.main,{w:300,labels:false})}</div>
+    <div style="flex:1.1;display:flex;flex-direction:column;gap:8px"><div class="quad2">${QUADS.map(cell).join('')}</div><div class="ui sm" style="display:flex;flex-direction:column;gap:4px">${r.votes.map(v=>`<span>・${esc(v.label)}</span>`).join('')||'這次沒有明確的提示'}${zl(S.a.scar)?`<span class="muted">・${esc(zl(S.a.scar))}有疤（不計分，醫師會參考）</span>`:''}</div></div></div>
+    <p class="muted sm">至少 ${CFG.logic.minAgree} 種提示（回答、動作、照片）指向同一邊，才會說「這邊比較緊繃」。輕微不一樣很正常。</p><div class="clue"><b>什麼是「錯位」？</b><p class="muted">健康的身體，一段接一段像無障礙坡道，順順地接過去。錯位的地方像樓梯，走到這裡要往旁邊跨一步，才接得到下一段。</p></div>`]);
+  const finds=[];
+  if(hasPhoto&&CFG.logic.measure&&CFG.logic.measure.enabled){ const M=CFG.logic.measure, G=gradeMeasure(M, measureCues(S.ph.lm)), CK={U8:['nk','st','uo'],U1:['st','nk'],U3:['ol','eo','ei'],U4a:['f2','f4','h1','h2'],L5:['ic'],L2:['pi','po','ko','ki'],L3:['pi','po','a1','a2'],L1:['a1','a2','hb'],L6:['pi','po','a1','a2','hb']};
+    const c1=midShift(S.ph.lm); if(c1&&M.cues.C1&&M.cues.C1.on) finds.push(`<div class="ccard"><img data-cue="st,tw" alt=""><div class="tx"><span class="kicker">電腦量｜${esc(M.cues.C1.name)}</span><p>${esc(M.cues.C1.see)}</p><p>${c1.pct<3?'肩膀的中間和腰的中間，幾乎在同一條直線上。':`腰的中間比肩膀的中間偏${c1.side==='L'?'左':'右'} ${c1.pct}%。`}${esc(M.cues.C1.mean)}</p></div></div>`);
+    Object.entries(G).forEach(([id,gr])=>{ const c=M.cues[id], sd=gr.L>0?'L':gr.R>0?'R':null; finds.push(`<div class="ccard"><img data-cue="${CK[id].join(',')}" alt=""><div class="tx"><span class="kicker">電腦量｜${esc(c.name)}${idc(id)}</span><p>${esc(c.see)}</p><p>${sd?`量到<b>${SIDE_TXT(sd)}</b>比較明顯。${esc(c.mean)}`:'兩邊差不多，很好。'}</p><p class="muted sm">${esc(gr.why)}</p></div></div>`); }); }
+  if(hasPhoto) CMPS.forEach(c=>{ const res=r.cmpRes[c.key], cr=S.crops[c.key]; const said=res==='L'||res==='R'?`你看出是<b>${SIDE_TXT(res)}</b>比較明顯，看得很仔細！${esc(c.mean)}`:res==='='?'你覺得左右差不多，代表這裡目前還很輕鬆。':'這一題沒有作答。';
+    finds.push(`<div class="ccard">${c.type==='pair'?`<div class="ev"><img src="${cr.L}" alt=""><img src="${cr.R}" alt=""></div>`:`<img src="${cr.one}" alt="">`}<div class="tx"><span class="kicker">${esc(c.name)}${idc(c.id)}</span><p>${esc(c.see)}</p><p>${said}</p></div></div>`); });
+  MOVES.forEach(m=>{ const v=S.mv[m.id]||{}, s=v.side==='左邊'?'L':v.side==='右邊'?'R':v.side==='兩邊都很難'?'B':null; finds.push(`<div class="ccard">${m.frames&&m.frames.length?`<img src="${m.frames[m.frames.length-1][0]}" alt="">`:''}<div class="tx"><span class="kicker">${esc(m.name)}${idc(m.id)}</span><p>${esc(m.teach)}</p><p>${s==='B'?`你覺得兩邊都很難：左邊${esc(EX.feelText[v.feelL]||'比較吃力。')}右邊${esc(EX.feelText[v.feelR]||'比較吃力。')}`:s?`你覺得<b>${SIDE_TXT(s)}</b>${esc(EX.feelText[v.feel]||'比較吃力。')}`:'你覺得兩邊差不多，很好。'}</p></div></div>`); });
+  P.push(['醫師教你怎麼看',`<span class="kicker">醫師教你怎麼看</span><h2 class="mark">每個提示，都是身體在說話</h2><div class="carousel">${finds.join('')}</div><p class="swipehint">← 左右滑動，看 ${finds.length} 張卡片 →</p>`]);
+  if(r.main&&r.pHalf){ const same=r.pHalf.includes(r.main[1])&&(!r.pS||r.pS===r.main[0]);
+    P.push(['痛的地方 vs 緊繃的地方', same?`<span class="kicker">痛的地方 vs 緊繃的地方</span><h2 class="mark">你會痛的地方，和緊繃的地方在同一邊</h2><div style="display:flex;justify-content:center">${qpTag({[r.main]:.9},r.main,{w:300,labels:false,src:'user'},'mapimg small')}</div><p>不過，痛的地方不一定就是源頭。課程會教你分辨：哪裡是動不了的地方，哪裡是在幫忙出力的地方。</p>`
+      :`<span class="kicker">這一頁最值得記住</span><h2 class="mark">你常痛的是${esc((S.a.pain||[]).map(ZLAB).join('、'))}，最緊繃的卻是${QN[r.main]}</h2><div style="display:flex;justify-content:center">${qpTag({[r.main]:.9},r.main,{w:300,labels:false,src:'user'},'mapimg small')}</div><p>很多人以為哪裡痛就是哪裡壞了。但你的身體告訴我們：真正太緊、動不了的，可能是另一個地方；會痛的地方，是一直在幫忙的那一邊。</p><div class="quote">痛的地方很常是在替別人扛的地方，它是受害者不是兇手。<small>黃獻銘醫師</small></div>`]); }
+  P.push(['今天就可以做的事',`<span class="kicker">今天就可以做的事</span><h2 class="mark">從簡單的開始就好</h2><div class="carousel">
+    <div class="ccard"><img src="../img/pose_move.jpg" alt=""><div class="tx"><b>1. 不要一直停在同一個姿勢</b><p>${esc(fixedTxt()||'任何姿勢都不要維持太久，記得換。')}</p></div></div>
+    <div class="ccard"><img src="../img/todo_switch.jpg" alt=""><div class="tx"><b>2. 讓緊繃的那一邊休息一下</b><p>${esc(r.main?Q.todo:EX.none.todo)}</p></div></div>
+    ${stuck?`<div class="ccard">${flipTag(stuck.frames)}<div class="tx"><b>3. 睡前做一次「${esc(stuck.name)}」</b><p>${esc(EX.nightMove)}</p></div></div>`:''}
+    ${zl(S.a.injury)?`<div class="ccard"><img src="../img/help_story.jpg" alt=""><div class="tx"><b>舊傷的地方多留意</b><p>${esc(EX.injuryTodo.replace('{area}',zl(S.a.injury)))}</p></div></div>`:''}
+    ${zl(S.a.scar)?`<div class="ccard"><img src="../img/tight_loose.jpg" alt=""><div class="tx"><b>照顧疤的周圍</b><p>${esc(EX.scarTodo.replace('{scar}',zl(S.a.scar)))}</p></div></div>`:''}
+    </div><p class="swipehint">← 左右滑動 →</p>${zl(S.a.scar)?`<p class="muted sm">你說${esc(zl(S.a.scar))}有疤，課程裡黃醫師會講到疤對身體的影響。</p>`:''}`]);
+  const hasU=r.votes.some(v=>v.half==='U'), hasD=r.votes.some(v=>v.half==='D');
+  P.push(['想知道更多',`<span class="kicker">想知道更多方法、更深的解說</span><h2 class="mark">這三章都很重要</h2><p class="muted">不分先後，看你最在意哪裡就從哪裡開始。下面寫了每一章跟你今天的結果有什麼關係。</p><div class="units">${order.map(u=>{ const mine=(u.forU&&hasU)?u.forU:(u.forD&&hasD)?u.forD:''; return `<button class="unit ${mine?'main':''}" data-act="unit" data-u="${u.id}"><span class="mono sm" style="color:var(--brown)">${esc(u.ch)}${idc(u.id)}</span><b>${esc(u.name)}</b><span class="muted sm">${esc(u.why)}</span>${mine?`<span class="sm" style="color:var(--brown)">跟你的關係：${esc(mine)}</span>`:''}<span class="go">去看這一章 →</span></button>`; }).join('')}</div>
+    <div class="tcard"><div><small>時間｜四季測驗</small><b>？</b><span class="muted sm">做完四季篇，兩邊的結果會互相連結（之後做）</span></div><div class="on"><small>空間｜這一篇</small><b>${r.main?QN[r.main]:'平均'}</b><span class="muted sm">你的時空身體卡</span></div></div>`]);
+  P.push(['分享與保存',`<span class="kicker">分享給家人</span><h2 class="mark">把今天的身體地圖帶走</h2>
+    <div class="scards" id="scards">${[0,1,2,3].map(i=>`<img alt="分享卡 ${i+1}">`).join('')}</div>
+    <p class="swipehint">← 左右滑動看 4 張 →</p>
+    <div class="row"><button class="btn" data-act="shareall">儲存圖片</button><button class="btn" data-act="sharelink">分享</button></div>
+    ${(S.doc||/[?&]test=1/.test(location.search))?`<div class="clue"><b>這個結果像你嗎？（內測才有）</b><div class="row">${['很像','有一點像','不太像'].map(o=>`<button class="opt c" data-act="fit" data-v="${o}" aria-pressed="${S.fit===o}" style="padding:8px">${o}</button>`).join('')}</div></div>`:''}
+    ${S.doc?`<div class="note"><span class="h">醫師判斷（驗證用）</span><div class="row" style="margin-top:4px;flex-wrap:wrap">${[...QUADS,'none'].map(q=>`<button class="opt c" data-act="docj" data-v="${q}" aria-pressed="${S.docJ===q}" style="padding:6px">${q==='none'?'不明顯':QN[q]}</button>`).join('')}</div>${S.docJ?`<p>${(S.docJ==='none'?!r.main:S.docJ===r.main)?'一致 ✓':'不一致'}｜工具：${r.main?QN[r.main]:'不明顯'}／醫師：${S.docJ==='none'?'不明顯':QN[S.docJ]}</p>`:''}</div>`:''}
+    <p class="muted sm">4 個禮拜後再做一次，看看地圖有沒有變。手腳麻、沒力氣、半夜痛醒，請直接看醫生。</p>
+    <button class="btn ghost" data-act="savecode">保存紀錄</button><p class="muted sm" style="text-align:center;margin-top:-4px">存一份到 LINE，換手機也找得回來</p><p class="foot">衛教內容僅供參考，個人狀況請由醫師判斷</p>
+    ${S.doc?`<div class="note"><span class="h">這次是怎麼判斷的</span><pre style="white-space:pre-wrap;font-size:12px;margin:4px 0">${esc(traceText(CFG,r))}</pre></div>`:''}`]);
+  return P; }
+function vResult(){ const P=reportPages(); S.rp=Math.min(S.rp,P.length-1); const [title,html]=P[S.rp];
+  return `<div class="card rp"><div class="rphead"><span>${new Date().toLocaleDateString('zh-TW')}｜第 ${hist().length} 次紀錄</span><span>${S.rp+1} / ${P.length}　${esc(title)}</span></div>${html}</div>
+  <div class="rpnav"><div class="in"><button class="btn ghost" data-act="rpprev" ${S.rp===0?'disabled':''}>‹ 上一頁</button><div class="dots">${P.map((_,i)=>`<i class="${i===S.rp?'on':''}"></i>`).join('')}</div>${S.rp<P.length-1?`<button class="btn" data-act="rpnext">下一頁 ›</button>`:`<button class="btn" data-act="restart">再做一次</button>`}</div></div>`; }
+// =========== 分享系統：4 張分享卡、回顧影片、回顧連結（仿翻前學院的分享＋重播） ===========
+function shareData(){ const r=S.res; return {d:new Date().toLocaleDateString('zh-TW'), m:r.main, l:r.main?null:r.lean, s:QUADS.map(k=>Math.round(r.qs[k]*100)), n:r.nAgree, v:r.votes.filter(x=>x.src!=='電腦量').slice(0,6).map(x=>[x.label, x.side+x.half]), p:(S.a.pain||[]).map(z=>(z[0]==='L'?'左':'右')+z.slice(2)), f:S.a.fixed||''}; }
+const shareLink = data => location.origin+location.pathname+'#r='+b64e(JSON.stringify(data||shareData()));
+function shareText(){ const d=shareData(), mi=d.m?QUADS.indexOf(d.m):-1; return `我的身體地圖 🌿\n${d.m?'最緊繃：'+QN[d.m]+' '+d.s[mi]+' 分（'+levelOf(d.s[mi],LV).name+'）':d.l?'分數最高：'+QN[d.l]+' '+d.s[QUADS.indexOf(d.l)]+' 分（還不確定）':'四個區塊出力比較平均'}\n${QUADS.map((k,i)=>QN[k]+' '+d.s[i]).join('｜')}${d.p.length?'\n常痠痛：'+d.p.slice(0,3).join('、'):''}\n\n▶ 看我的回顧影片：${shareLink(d)}`; }
+async function makeCards(d, useUser){
+  await demoP; const W=1080, H=1920, img=useUser&&S.ph.img?S.ph.img:DEMO_IMG, lm=useUser&&S.ph.lm?S.ph.lm:DEMO_LM, qs={LU:d.s[0]/100,RU:d.s[1]/100,LD:d.s[2]/100,RD:d.s[3]/100}, Q=d.m?EX.quadrants[d.m]:null, out=[];
+  const card=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.fillStyle='#ece6dd'; g.fillRect(0,0,W,H);
+    g.fillStyle='#7a5638'; g.beginPath(); g.arc(96,150,14,0,7); g.fill(); g.fillRect(95,164,2,120);
+    g.font='30px "Noto Sans TC",sans-serif'; g.fillStyle='#7a5638'; g.fillText('中醫師的身體自我修復學｜空間篇',130,160);
+    g.save(); g.font='44px "Noto Serif TC",serif'; g.fillStyle='#7a5638'; ['空','間','篇'].forEach((t,i)=>g.fillText(t,966,150+i*58)); g.restore();
+    g.font='26px "Noto Serif TC",serif'; g.fillStyle='#a5814f'; g.textAlign='center'; g.fillText('衛教內容僅供參考，個人狀況請由醫師判斷',W/2,H-70); g.textAlign='left'; return [c,g]; };
+  const wrap=(g,t,x,y,w,lh)=>{ let line=''; for(const ch of t){ if(ch==='\n'){ g.fillText(line,x,y); y+=lh; line=''; continue; } if(g.measureText(line+ch).width>w&&!'。，、；：！？」）'.includes(ch)){ g.fillText(line,x,y); y+=lh; line=ch; } else line+=ch; } if(line){ g.fillText(line,x,y); y+=lh; } return y; };
+  // 1 封面＋身體地圖
+  { const [c,g]=card(); g.font='600 92px "Noto Serif TC",serif'; g.fillStyle='#2b2724'; g.fillText('我的身體地圖',130,300); g.font='32px "Noto Sans TC",sans-serif'; g.fillStyle='#7c7064'; g.fillText(d.d,132,360);
+    const qp=await imgFromSrc(quadPhoto(img,lm,qs,d.m,800,LV,true)), bh=1110, bw=Math.min(860,bh*qp.width/qp.height), dh=bw*qp.height/qp.width; g.drawImage(qp,(W-bw)/2,420+(bh-dh)/2,bw,dh);
+    g.fillStyle='#2b2724'; g.font='600 64px "Noto Serif TC",serif'; g.textAlign='center'; g.fillText(d.m?'最緊繃的是「'+QN[d.m]+'」':d.l?'分數最高：「'+QN[d.l]+'」':'四個區塊出力比較平均',W/2,1640); g.font='38px "Noto Serif TC",serif'; g.fillStyle='#4a423b'; if(Q) g.fillText(Q.area,W/2,1710); g.textAlign='left'; out.push(c.toDataURL('image/jpeg',.9)); }
+  // 2 我的分數
+  { const [c,g]=card(); g.font='600 80px "Noto Serif TC",serif'; g.fillStyle='#2b2724'; g.fillText('我的身體分數',130,330); g.font='34px "Noto Sans TC",sans-serif'; g.fillStyle='#7c7064'; g.fillText('四區互相比較，分數越高越緊繃',132,400);
+    QUADS.forEach((k,i)=>{ const x=130+(i%2)*420, y=480+Math.floor(i/2)*330, v=d.s[i], L=levelOf(v,LV); g.fillStyle=L.color; g.fillRect(x,y,400,300); if(k===d.m){ g.lineWidth=10; g.strokeStyle='#2b2724'; g.strokeRect(x+5,y+5,390,290); }
+      g.fillStyle='#fff'; g.font='44px "Noto Sans TC",sans-serif'; g.fillText(QN[k],x+34,y+70); g.font='600 120px "Noto Sans TC",sans-serif'; g.fillText(String(v),x+30,y+200); g.font='46px "Noto Sans TC",sans-serif'; g.fillText(L.name,x+34,y+268); });
+    let y=1220; LV.forEach((L,i)=>{ g.fillStyle=L.color; g.fillRect(130,y-34,40,40); g.fillStyle='#2b2724'; g.font='40px "Noto Sans TC",sans-serif'; g.fillText(`${i?LV[i-1].max+1:0}–${L.max} 分　緊繃${L.name}`,195,y); y+=74; });
+    out.push(c.toDataURL('image/jpeg',.9)); }
+  // 3 身體狀況
+  { const [c,g]=card(); g.font='600 80px "Noto Serif TC",serif'; g.fillStyle='#2b2724'; g.fillText('我的身體狀況',130,330);
+    const rows=[['常痠痛', d.p.length?d.p.slice(0,4).join('、'):'沒有特別的地方'], ['最緊繃', d.m?QN[d.m]+' '+d.s[QUADS.indexOf(d.m)]+' 分（'+levelOf(d.s[QUADS.indexOf(d.m)],LV).name+'）':'四個區塊都還平均'], ['在哪裡', Q?Q.area:'—']];
+    let y=500; rows.forEach(([h,t])=>{ g.fillStyle='#f4f0e9'; g.fillRect(110,y-80,860,200); g.fillStyle='#7a5638'; g.font='38px "Noto Sans TC",sans-serif'; g.fillText(h,150,y-10); g.fillStyle='#2b2724'; g.font='54px "Noto Serif TC",serif'; wrap(g,t,150,y+70,780,64); y+=250; });
+    g.fillStyle='#7a5638'; g.fillRect(130,1300,4,200); g.font='48px "Noto Serif TC",serif'; g.fillStyle='#2b2724'; wrap(g,'痛的地方，常常是\n一直在幫忙的那一邊。',170,1370,780,76); g.font='34px "Noto Sans TC",sans-serif'; g.fillStyle='#7c7064'; g.fillText('— 黃獻銘醫師',170,1540);
+    out.push(c.toDataURL('image/jpeg',.9)); }
+  // 4 今天開始
+  { const [c,g]=card(); g.font='600 80px "Noto Serif TC",serif'; g.fillStyle='#2b2724'; g.fillText('今天開始，我要',130,330);
+    let y=500; [EX.fixedTodo[d.f]||'不要一直停在同一個姿勢。', Q?Q.todo:EX.none.todo].forEach((t,i)=>{ g.fillStyle='#7a5638'; g.beginPath(); g.arc(160,y-18,34,0,7); g.fill(); g.fillStyle='#fff'; g.font='40px "Noto Sans TC",sans-serif'; g.textAlign='center'; g.fillText(String(i+1),160,y-4); g.textAlign='left';
+      g.fillStyle='#2b2724'; g.font='46px "Noto Serif TC",serif'; y=wrap(g,t,230,y,740,72)+70; });
+    g.fillStyle='#7a5638'; g.fillRect(130,1430,820,190); g.fillStyle='#fff'; g.font='600 54px "Noto Serif TC",serif'; g.textAlign='center'; g.fillText('你也來看看自己的身體地圖',W/2,1515); g.font='32px "Noto Sans TC",sans-serif'; g.fillText('約 5 分鐘・照片不會上傳',W/2,1575); g.textAlign='left'; out.push(c.toDataURL('image/jpeg',.9)); }
+  return out;
+}
+async function buildShare(){ const box=$('#scards'); if(!box) return; if(!S.cards) S.cards=await makeCards(shareData(), true); box.querySelectorAll('img').forEach((im,i)=>im.src=S.cards[i]); }
+async function prepVideo(){ if(S.vidFile||S.vidBusy) return; S.vidBusy=true; const up=t=>{ const b=$('#vidbtn'); if(b&&!S.vidFile) b.textContent=t; };
+  try{ const f=await recordRecap(S.cards, p=>up('影片準備中 '+Math.round(p*100)+'%')); S.vidFile=f; S.vidUrl=URL.createObjectURL(f); }catch(err){ S.vidFail=true; }
+  S.vidBusy=false; const b=$('#vidbtn'), vb=$('#vidbox'); if(b){ b.disabled=false; b.textContent=S.vidFile?'分享回顧影片':'分享圖片'; } }
+const shareMsg=()=>{ const d=shareData(); return `我的身體地圖 🌿\n${d.m?'最緊繃：'+QN[d.m]+' '+d.s[QUADS.indexOf(d.m)]+' 分（'+levelOf(d.s[QUADS.indexOf(d.m)],LV).name+'）':'四個區塊都還平均'}\n${QUADS.map((k,i)=>QN[k]+' '+d.s[i]).join('｜')}\n你也來看看：${location.origin+location.pathname}`; };
+async function recordRecap(cards, onProgress){
+  const W=720, H=1280, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'), imgs=await Promise.all(cards.map(imgFromSrc));
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'], type=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  if(!type||!c.captureStream) throw new Error('nosupport');
+  const st=c.captureStream(30), rec=new MediaRecorder(st,{mimeType:type, videoBitsPerSecond:4e6}), chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const per=2800, fade=500, total=per*imgs.length+800, t0=performance.now(); rec.start(200);
+  await new Promise(res=>{ const fr=now=>{ const t=Math.max(0,now-t0); const i=Math.max(0,Math.min(imgs.length-1,Math.floor(t/per))), lt=t-i*per, z=1+.05*Math.min(1,lt/per);
+      g.fillStyle='#ece6dd'; g.fillRect(0,0,W,H); const draw=(im,a,zz)=>{ g.globalAlpha=a; const w=W*zz, h=H*zz; g.drawImage(im,(W-w)/2,(H-h)/2,w,h); g.globalAlpha=1; };
+      if(i>0&&lt<fade) draw(imgs[i-1],1,1.05); draw(imgs[i], i===0?Math.min(1,lt/fade):Math.min(1,lt/fade), z); onProgress&&onProgress(Math.min(1,t/total));
+      if(t<total) requestAnimationFrame(fr); else res(); }; requestAnimationFrame(fr); });
+  rec.stop(); await new Promise(r=>rec.onstop=r); return new File([new Blob(chunks,{type:type.split(';')[0]})], '我的身體地圖回顧.'+(type.includes('mp4')?'mp4':'webm'), {type:type.split(';')[0]});
+}
+// 家人打開回顧連結：播放回顧（用示範照片，不含本人照片）
+function friendData(){ const m=location.hash.match(/#r=([A-Za-z0-9_-]+)/); if(!m) return null; try{ const d=JSON.parse(b64d(m[1])); return Array.isArray(d.s)&&d.s.length===4?d:null; }catch(e){ return null; } }
+async function friendView(d){ Tele.ev('share_open'); $('#app').innerHTML=`<div class="card" style="text-align:center"><span class="kicker">家人分享給你的</span><h2>身體地圖回顧</h2><div class="friend" id="fr"><div class="spin" style="margin-top:40%"></div></div>
+  <p class="muted sm">照片是示意圖，不是本人。</p><button class="btn" data-act="friendgo">我也來看看自己的身體地圖（約 5 分鐘）</button><p class="foot">衛教內容僅供參考，個人狀況請由醫師判斷</p></div>`;
+  const cards=await makeCards(d,false), fr=$('#fr'); fr.innerHTML=cards.map((u,i)=>`<img src="${u}" class="${i===0?'on':''}" alt="">`).join(''); const ims=[...fr.querySelectorAll('img')]; let k=0; setInterval(()=>{ k=(k+1)%ims.length; ims.forEach((im,i)=>im.classList.toggle('on',i===k)); },2800); }
+async function fillCue(){ const els=document.querySelectorAll('img[data-cue]'); if(!els.length||!S.ph.img) return; const {img,lm}=S.ph;
+  els.forEach(el=>{ const keys=el.dataset.cue.split(','), box=groupBox(lm,keys), W=360, sc=W/(box[2]-box[0]), c=document.createElement('canvas'); c.width=W; c.height=Math.round((box[3]-box[1])*sc); const g=c.getContext('2d'); drawCrop(g,img,box,W,c.height);
+    const P=q=>[(q[0]-box[0])*sc,(q[1]-box[1])*sc]; drawMLines(g,P,lm,keys,W); keys.forEach(k=>['L','R'].forEach(sd=>{ const q=lm[k+sd]; if(!q) return; const [x,y]=P(q); g.beginPath(); g.arc(x,y,4,0,7); g.fillStyle='#fff'; g.fill(); })); el.src=c.toDataURL('image/jpeg',.86); }); }
+function annotate(){ const el=$('#annot'); if(!el||!S.ph.img) return; const {img,lm}=S.ph, r=S.res, [x0,y0,x1,y1]=fitBox(bodyBox(lm,1e9,1e9),.6), W=600, sc=W/(x1-x0), H=Math.round((y1-y0)*sc), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  drawCrop(g,img,[x0,y0,x1,y1],W,H); const P=p=>[(p[0]-x0)*sc,(p[1]-y0)*sc]; g.fillStyle='rgba(30,22,16,.3)'; g.fillRect(0,0,W,H); const midX=(P(lm.shL)[0]+P(lm.shR)[0]+P(lm.hipL)[0]+P(lm.hipR)[0])/4, hipY=(P(lm.hipL)[1]+P(lm.hipR)[1])/2;
+  if(r.main){ const L=r.main[0]==='L', U=r.main[1]==='U'; g.fillStyle='rgba(165,129,79,.3)'; g.fillRect(L?0:midX,U?0:hipY,L?midX:W-midX,U?hipY:H-hipY); }
+  drawMLines(g,P,lm,null,W); PT_KEYS.filter(k=>MK.includes(k.slice(0,-1))).forEach(k=>{ const [x,y]=P(lm[k]); g.beginPath(); g.arc(x,y,3.5,0,7); g.fillStyle='#fff'; g.fill(); });
+  CMPS.forEach(cc=>{ const res=r.cmpRes[cc.key]; S.regions[cc.key].forEach(([x,y,sz],j)=>{ const on=res===(j===0?'L':'R'), [px,py]=P([x,y]); g.beginPath(); g.arc(px,py,sz*.42*sc,0,7); g.lineWidth=on?3:1.2; g.strokeStyle=on?'#e0b57a':'rgba(255,255,255,.5)'; if(!on) g.setLineDash([4,4]); g.stroke(); g.setLineDash([]); }); }); el.src=c.toDataURL('image/jpeg',.88); }
+
+// ---------- 回報（直接送到 Benson 信箱） ----------
+const RK='sk_reports_v1';
+function screenCtx(){ const n=FLOW[S.i], item=QS.find(x=>x.id===n)||MOVES.find(x=>x.id===n)||CMPS.find(x=>x.id===n); const stage=n==='pre'?'使用前先知道':n[0]==='Q'?'問答':n[0]==='M'?'動作':n[0]==='P'?'照片對照':n==='result'?'結果報告第 '+(S.rp+1)+' 頁':n==='inter'?'完成過場':(['ph1','ph2','ph3','look'].includes(n)||n[0]==='K')?'照片':'其他'; return {n, stage, id:item?item.id:n, text:item?(item.t||item.ask||''):''}; }
+function openReport(){ const ctx=screenCtx(), types=['看不懂','結果不準','畫面怪怪的','我有建議'];
+  const sh=document.createElement('div'); sh.className='sheet'; sh.id='sheet';
+  sh.innerHTML=`<div class="in" role="dialog" aria-label="回報"><div class="row" style="align-items:center"><h3 style="flex:3">回報給我們</h3><button class="btn ghost small" data-act="closerep" style="flex:none">關閉</button></div>
+    <p class="muted sm">你現在在：${esc(ctx.stage)}（${esc(ctx.id)}）</p><div class="chips" id="rtypes">${types.map((t,i)=>`<button class="opt" data-act="rtype" data-v="${t}" aria-pressed="${i===0}" style="padding:5px 11px;font-size:14px">${t}</button>`).join('')}</div>
+    <label class="ui sm muted" style="display:flex;flex-direction:column;gap:4px">想說的話<textarea id="r_msg" placeholder="例如：這題我看不懂「手背」是哪裡"></textarea></label>
+    <label class="ui sm muted" style="display:flex;flex-direction:column;gap:4px">你的名字（選填）<textarea id="r_name" style="min-height:40px"></textarea></label>
+    <button class="btn" data-act="sendrep">送出回報</button><p class="muted sm">會直接送給 PressPlay 的製作團隊。醫師要改題目或判斷方式，請用「醫師後台」。</p></div>`;
+  document.body.appendChild(sh); S.rtype=types[0]; }
+
+// ---------- 事件 ----------
+document.addEventListener('click', async e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return; const act=b.dataset.act;
+  if(act==='doc'){ S.doc=!S.doc; Tele.ev('doc',{k:String(S.doc)}); render(); return; }
+  if(act==='snd'){ if(S.snd&&AU.on){ S.snd=false; musicStop(); } else { S.snd=true; musicStart(); } Tele.ev('music',{k:String(S.snd)}); setTimeout(render,60); return; }
+  if(act==='role'){ Tele.setRole(b.dataset.v); render(); return; }
+  if(act==='start'){ S.t0=Date.now(); if(!Tele.role) Tele.setRole('一般試用'); Tele.ev('start'); if(S.snd) musicStart(); next(); return; }
+  if(act==='next') return next();
+  if(act==='back'){ Tele.ev('back_btn'); if(FLOW[S.i]==='inter'&&S.slide>0){ S.slide--; return render(); } if(FLOW[S.i]==='axes'&&S.ax>0){ S.ax--; return render(); } return back(); }
+  if(act==='restart'){ Tele.ev('restart'); Object.assign(S,{i:0,t0:null,a:{},mv:{},ph:{mode:null,img:null,lm:null,ai:null},crops:null,regions:null,cmp:{},res:null,slide:0,rp:0,saved:false,fit:null,docJ:null,cards:null,zt:0,pz:'all',ax:0,vidFile:null,vidUrl:null,vidBusy:false,vidFail:false}); render(); return; }
+  if(act==='zone'){ const z=b.dataset.z, a=S.a.pain||[]; S.a.pain=a.includes(z)?a.filter(x=>x!==z):[...a,z]; tick(); render(); return; }
+  if(act==='nopain'){ S.a.pain=[]; Tele.ev('answer',{k:'pain',d:[]}); praise(next); return; }
+  if(act==='qnext'){ Tele.ev('answer',{k:'pain',d:S.a.pain}); praise(next); return; }
+  if(act==='ansq'||act==='ans'){ S.a[b.dataset.q]=b.dataset.v; Tele.ev('answer',{k:b.dataset.q,d:b.dataset.v}); render(); praise(next); return; }
+  if(act==='mv'){ const m=S.mv[b.dataset.m]||(S.mv[b.dataset.m]={}); if(b.dataset.k==='side'){ delete m.feel; delete m.feelL; delete m.feelR; } m[b.dataset.k]=b.dataset.v; const lr=m.side==='左邊'||m.side==='右邊', both=m.side==='兩邊都很難'; render(); if((!lr&&!both)||(lr&&m.feel)||(both&&m.feelL&&m.feelR)){ Tele.ev('answer',{k:b.dataset.m,d:m}); praise(next); } else tick(); return; }
+  if(act==='zoom'){ S.zoom=Math.max(1,Math.min(4,(S.zoom||1)+ +b.dataset.v)); render(); return; }
+  if(act==='level'){ const L=S.lvl, th=Math.atan2(L[1][0]-L[0][0], L[1][1]-L[0][1]); if(Math.abs(th)<.003){ next(); return; } const src=S.ph.img, c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const g=c.getContext('2d'); g.fillStyle='#e9e3da'; g.fillRect(0,0,c.width,c.height); g.translate(c.width/2,c.height/2); g.rotate(th); g.drawImage(src,-c.width/2,-c.height/2);
+    $('#lvdeg').textContent='擺正中，電腦重新找身體的位置⋯'; const d=await detect(c); S.ph={...S.ph, img:c, lm:S.ph.mode==='demo'?S.ph.lm:d.lm, seg:d.seg}; setSeg(d.seg); S.lvl=null; Tele.ev('level',{d:+(th*180/Math.PI).toFixed(1)}); next(); return; }
+  if(act==='pz'){ const k=b.dataset.q, z=b.dataset.z, a=Array.isArray(S.a[k])?S.a[k]:[]; S.a[k]=a.includes(z)?a.filter(x=>x!==z):[...a,z]; tick(); render(); return; }
+  if(act==='pick'){ const k=b.dataset.q, o=b.dataset.v, a=Array.isArray(S.a[k])?S.a[k]:[]; S.a[k]=a.includes(o)?a.filter(x=>x!==o):[...a,o]; tick(); render(); return; }
+  if(act==='pznone'){ S.a[b.dataset.q]=[]; Tele.ev('answer',{k:FLOW[S.i],d:[]}); praise(next); return; }
+  if(act==='pzdone'){ Tele.ev('answer',{k:FLOW[S.i]}); praise(next); return; }
+  if(act==='mvreset'){ S.mv[b.dataset.m]={}; render(); return; }
+  if(act==='timer'){ let t=10; const el=$('#tm'); b.disabled=true; const iv=setInterval(()=>{ t--; if(el) el.textContent=t; if(t<=0){ clearInterval(iv); if(el) el.textContent='換腳'; chime(false); b.disabled=false; b.textContent='再數 10 秒'; } },1000); return; }
+  if(act==='demo'){ Tele.ev('photo',{k:'demo'}); await demoP; const c=document.createElement('canvas'); c.width=DEMO_IMG.width; c.height=DEMO_IMG.height; c.getContext('2d').drawImage(DEMO_IMG,0,0); S.ph={mode:'demo',img:c,lm:clone(DEMO_LM),ai:'demo'}; setSeg(null); S.lvl=null; S.i=FLOW.indexOf('ph4'); render(); $('#lvdeg')&&($('#lvdeg').textContent+='（電腦正在描身體輪廓⋯）'); const dd=await detect(c); if(dd.seg){ S.ph.seg=dd.seg; setSeg(dd.seg); } if(FLOW[S.i]==='ph4'&&$('#lvdeg')) $('#lvdeg').textContent='目前歪 0.0°（輪廓描好了）'; return; }
+  if(act==='skipphoto'){ Tele.ev('photo',{k:'skip'}); S.crops=null; S.i=FLOW.indexOf('rw3'); render(); return; }
+  if(act==='reshoot'){ Tele.ev('reshoot'); S.i=FLOW.indexOf('ph2'); render(); return; }
+  if(act==='feetok'){ S.ph.feetWarn=false; render(); return; }
+  if(act==='ptok'){ Tele.ev('answer',{k:FLOW[S.i]}); if(FLOW[S.i]===PTS[PTS.length-1].id){ const m=makeCrops(S.ph.img,S.ph.lm); S.crops=m.crops; S.regions=m.regions; S.cmp={}; } tick(); next(); return; }
+  if(act==='confirmPts'){ const m=makeCrops(S.ph.img,S.ph.lm); S.crops=m.crops; S.regions=m.regions; S.cmp={}; next(); return; }
+  if(act==='cmp'){ S.cmp[b.dataset.k]=b.dataset.v; Tele.ev('answer',{k:b.dataset.k,d:b.dataset.v}); render(); praise(next); return; }
+  if(act==='axnext'){ S.ax=(S.ax||0)+1; render(); return; }
+  if(act==='axgo'){ S.ax=+b.dataset.i; render(); return; }
+  if(act==='slide'){ if(S.slide<2){ S.slide++; render(); } else next(); return; }
+  if(act==='rpnext'){ S.rp++; render(); return; }
+  if(act==='rpprev'){ S.rp=Math.max(0,S.rp-1); render(); return; }
+  if(act==='unit'){ Tele.ev('unit',{k:b.dataset.u}); toast('正式版會直接帶你到這個單元'); return; }
+  if(act==='line'){ Tele.ev('share',{k:'line'}); return; }
+  if(act==='zonenone'){ const t=ZT[+b.dataset.zone]; S.a.pain=(S.a.pain||[]).filter(x=>!t.parts.includes(x.slice(2))); Tele.ev('answer',{k:FLOW[S.i],d:[]}); praise(next); return; }
+  if(act==='zonedone'){ Tele.ev('answer',{k:FLOW[S.i],d:S.a.pain}); praise(next); return; }
+  if(act==='pz'){ S.pz=b.dataset.v; Tele.ev('zoom',{k:S.pz}); render(); return; }
+  if(act==='shareall'){ Tele.ev('share',{k:'cards'}); try{ if(!S.cards) await buildShare(); const files=await Promise.all(S.cards.map(async(u,i)=>new File([await (await fetch(u)).blob()],`我的身體地圖_${i+1}.jpg`,{type:'image/jpeg'}))); if(navigator.canShare&&navigator.canShare({files})) await navigator.share({files, title:'我的身體地圖'}); else throw 0; }catch(err){ if(err&&err.name==='AbortError') return; S.cards.forEach((u,i)=>{ const a=document.createElement('a'); a.href=u; a.download=`我的身體地圖_${i+1}.jpg`; document.body.appendChild(a); a.click(); a.remove(); }); toast('圖片已下載；手機也可以長按圖片儲存'); } return; }
+  if(act==='video'){ Tele.ev('share',{k:'video'}); const vb=$('#vidbox'); b.disabled=true; b.textContent='製作中 0%'; try{ if(!S.cards) await buildShare(); const f=await recordRecap(S.cards, p=>{ b.textContent='製作中 '+Math.round(p*100)+'%'; }); S.vidFile=f; const u=URL.createObjectURL(f);
+      vb.innerHTML=`<video class="vid" src="${u}" controls playsinline autoplay muted loop></video><div class="row" style="margin-top:8px"><button class="btn" data-act="sharevid">分享影片</button><a class="btn ghost" href="${u}" download="${f.name}">存到手機</a></div>`; b.textContent='重新製作影片'; }catch(err){ toast('這支手機不支援直接做影片，請改用「存下 4 張圖」'); b.textContent='製作回顧影片'; } b.disabled=false; return; }
+  if(act==='sharevid'){ Tele.ev('share',{k:'video'}); if(!S.vidFile){ b.dataset.act='shareall'; b.click(); b.dataset.act='sharevid'; return; } try{ if(navigator.canShare&&navigator.canShare({files:[S.vidFile]})) await navigator.share({files:[S.vidFile], title:'我的身體地圖回顧', text:shareMsg()}); else throw 0; }catch(err){ if(err&&err.name==='AbortError') return; const a=document.createElement('a'); a.href=S.vidUrl; a.download=S.vidFile.name; document.body.appendChild(a); a.click(); a.remove(); toast('影片已下載，打開 LINE 傳給家人就可以了'); } return; }
+  if(act==='sharelink'){ Tele.ev('share',{k:'link'}); let ok=true; try{ await navigator.clipboard.writeText(shareText()); }catch(e){ ok=false; }
+    const sh=document.createElement('div'); sh.className='sheet'; sh.id='sheet'; sh.innerHTML=`<div class="in" role="dialog" aria-label="分享" style="text-align:center"><h3>${ok?'已複製文字和回顧影片連結':'分享文字和回顧影片連結'}</h3>
+      <p class="muted sm">${ok?'可以直接貼到任何聊天室。':'這支手機不能自動複製，可以直接用 LINE 分享。'}</p><div class="code" style="text-align:left;white-space:pre-wrap;max-height:22vh;overflow:auto">${esc(shareText())}</div>
+      <a class="btn" data-act="lineshare" href="https://line.me/R/share?text=${encodeURIComponent(shareText())}" target="_blank" rel="noopener">用 LINE 分享給別人</a><button class="btn ghost" data-act="closerep">返回</button></div>`; document.body.appendChild(sh); return; }
+  if(act==='lineshare'){ Tele.ev('share',{k:'line'}); setTimeout(()=>{ const s=$('#sheet'); s&&s.remove(); },300); return; }
+  if(act==='savecode'){ Tele.ev('share',{k:'code'}); const t=`我的身體地圖紀錄碼（下次打開網頁，按「我有之前的身體紀錄碼」貼上，所有紀錄都會回來）：\n${makeCode()}\n${location.origin+location.pathname}`;
+    try{ if(navigator.share) await navigator.share({title:'我的身體紀錄', text:t}); else throw 0; toast('記得傳到 LINE 給自己保存'); }catch(err){ if(err&&err.name==='AbortError') return; try{ await navigator.clipboard.writeText(t); toast('已複製紀錄，貼到 LINE 傳給自己就保存好了'); }catch(e){ toast('請稍後再試'); } } return; }
+  if(act==='copylink'){ Tele.ev('share',{k:'link'}); try{ await navigator.clipboard.writeText(shareText()); toast('已複製回顧連結和文字，貼到 LINE 就可以了'); }catch(e){ toast('請改用「LINE 傳給家人」'); } return; }
+  if(act==='friendgo'){ Tele.ev('share_cta'); history.replaceState(null,'',location.pathname); render(); return; }
+  if(act==='copycode'){ Tele.ev('share',{k:'code'}); try{ await navigator.clipboard.writeText(makeCode()); toast('已複製紀錄碼，記得貼到 LINE 傳給自己'); }catch(e){ toast('請長按紀錄碼自己複製'); } return; }
+  if(act==='importcode'){ const n=importCode($('#codein').value); Tele.ev('import',{k:String(n)}); toast(n<0?'這組紀錄碼讀不出來，請確認有完整貼上':'讀到 '+n+' 筆新的紀錄'); if(n>=0) render(); return; }
+  if(act==='demohist'){ demoHist(); toast('已載入兩筆示範紀錄'); render(); return; }
+  if(act==='fit'){ S.fit=b.dataset.v; updEntry({fit:S.fit}); Tele.ev('fit',{k:S.fit,d:{main:S.res.main}}); praise(()=>render(),'謝謝你！'); return; }
+  if(act==='docj'){ S.docJ=b.dataset.v; updEntry({doc:S.docJ}); Tele.ev('docjudge',{k:S.docJ,d:{tool:S.res.main}}); render(); return; }
+  if(act==='report'){ Tele.ev('report_open'); openReport(); return; }
+  if(act==='closerep'){ const s=$('#sheet'); s&&s.remove(); return; }
+  if(act==='rtype'){ S.rtype=b.dataset.v; document.querySelectorAll('#rtypes .opt').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); return; }
+  if(act==='sendrep'){ const ctx=screenCtx(), msg=$('#r_msg').value.trim(), name=$('#r_name').value.trim(); if(!msg){ toast('請先寫下想說的話'); return; }
+    const text=`類型：${S.rtype}\n畫面：${ctx.stage}（${ctx.id}）\n${ctx.text?'題目：'+ctx.text+'\n':''}回報人：${name||'（未填）'}｜身分：${Tele.role||'未選'}\n\n${msg}`;
+    const L=ls(RK)||[]; L.push(text); ls(RK,L.slice(-100)); const ok=await api({type:'report', sid:Tele.sid, role:Tele.role, ver:Tele.ver, kind:S.rtype, screen:ctx.stage, item:ctx.id, text});
+    Tele.ev('report_send',{k:S.rtype}); toast(ok?'已送出，謝謝你！':'目前送不出去，已先存在這支手機'); const s=$('#sheet'); setTimeout(()=>s&&s.remove(),500); return; }
+});
+document.addEventListener('change', async e=>{ if(e.target.id!=='file'||!e.target.files[0]) return; Tele.ev('photo',{k:'upload'}); $('#phmsg').innerHTML='<div class="spin"></div><p class="muted" style="text-align:center">電腦正在你的手機裡找身體的位置⋯大約 10～20 秒</p>';
+  const c=await fileToCanvas(e.target.files[0]), d=await detect(c); S.ph={mode:'upload', img:c, lm:d.lm, ai:d.ai, seg:d.seg, feetWarn:!!(d.feet&&d.feet.vis>.5&&(d.feet.outL+d.feet.outR)/2>25)}; setSeg(d.seg); S.lvl=null; if(S.ph.feetWarn) Tele.ev('feet_out'); Tele.ev('ai',{k:d.ai}); S.i=FLOW.indexOf('ph4'); render(); });
+function toast(t){ let el=$('#toast'); if(!el){ el=document.createElement('div'); el.id='toast'; el.className='toast'; document.body.appendChild(el); } el.textContent=t; el.hidden=false; clearTimeout(window._tt); window._tt=setTimeout(()=>el.hidden=true,2400); }
+function after(n){
+  fillQP(); fillDC(); startFlips(); fillKnee(); if(n==='axes'){ setTimeout(()=>{ const a=$('#ax'); a&&a.classList.add('go'); },60); startAxHero(); }
+  if(n==='ph1') layoutDref(); if(n==='cover') startHero(); else clearInterval(window._hero);
+  if(n[0]==='K'){ const p=PTS.find(x=>x.id===n); drawPointsOn($('#cv'), S.ph.img, S.ph.lm, ()=>{ Tele.ev('drag'); }, p.keys, S.zoom||1, SHOW[p.id]||[]); if(p.keys.length) fillPtEx(); }
+  if(n==='ph4') drawLevel();
+  if(n==='result'&&S.ph&&S.ph.lm) deriveMK(S.ph.lm);
+  if(n==='look'){ const m=makeCrops(S.ph.img,S.ph.lm); S.regions=m.regions; const cv=$('#pv'), img=S.ph.img, box=partBox(S.ph.lm,'all'), [x0,y0,x1,y1]=box, W=Math.min(900,Math.round(x1-x0)), sc=W/(x1-x0), H=Math.round((y1-y0)*sc); cv.width=W; cv.height=H; const g=cv.getContext('2d'); drawCrop(g,img,box,W,H);
+    CMPS.forEach((c,i)=>S.regions[c.key].forEach(([x,y,sz])=>{ const px=(x-x0)*sc, py=(y-y0)*sc, rr=sz*.45*sc; g.beginPath(); g.arc(px,py,rr,0,7); g.lineWidth=Math.max(3,W/160); g.strokeStyle='#7a5638'; g.stroke(); const r=Math.max(18,W/26), bx=px+rr*.72, by=py-rr*.72; g.beginPath(); g.arc(bx,by,r,0,7); g.fillStyle='#7a5638'; g.fill(); g.fillStyle='#fff'; g.font=`${Math.round(r*1.2)}px sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(i+1),bx,by); g.textAlign='left'; g.textBaseline='alphabetic'; })); }
+  if(n==='rw1'||n==='rw2'||n==='rw3'){ petals(22); chime(true); const k={rw1:1,rw2:2,rw3:3}[n], C=2*Math.PI*40; setTimeout(()=>{ const f=$('#ringfg'); if(f) f.style.strokeDashoffset=C*(1-k/3); },150); }
+  if(n==='inter'&&S.slide===0){ petals(26); chime(true); }
+  if(n==='scan') runScan();
+  if(n==='result'){ annotate(); fillCue(); buildShare(); if(S.rp===0){ petals(18); chime(true); } }
+}
+async function runScan(){ await demoP; const u=S.ph.img&&S.ph.lm, img=u?S.ph.img:DEMO_IMG, lm=u?S.ph.lm:DEMO_LM, [x0,y0,x1,y1]=bodyBox(lm,img.width,img.height), W=360, sc=W/(x1-x0), H=Math.round((y1-y0)*sc), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  g.drawImage(img,x0,y0,x1-x0,y1-y0,0,0,W,H); g.fillStyle='rgba(30,22,16,.35)'; g.fillRect(0,0,W,H); const P=p=>[(p[0]-x0)*sc,(p[1]-y0)*sc], el=$('#scanimg'); if(el) el.src=c.toDataURL('image/jpeg',.85);
+  const lis=[...document.querySelectorAll('#checks li')], pct=$('#pct'), bar=$('#bar'), total=lis.length, stepMs=RM()?250:950; let shown=0;
+  for(let i=0;i<total;i++){ if(FLOW[S.i]!=='scan') return; lis[i].classList.add('run'); const start=Math.round(i/total*100), end=Math.round((i+1)/total*100), t0=performance.now();
+    await new Promise(res=>{ const fr=now=>{ const k=Math.max(0,Math.min(1,(now-t0)/stepMs)); if(pct) pct.textContent=Math.round(start+(end-start)*k)+'%'; if(bar) bar.style.width=(start+(end-start)*k)+'%'; const want=Math.floor((i+k)/total*PT_KEYS.length); while(shown<want){ const [x,y]=P(lm[PT_KEYS[shown]]); g.beginPath(); g.arc(x,y,4,0,7); g.fillStyle='#f1d9b3'; g.fill(); g.beginPath(); g.arc(x,y,9,0,7); g.strokeStyle='rgba(241,217,179,.5)'; g.lineWidth=1; g.stroke(); shown++; if(el) el.src=c.toDataURL('image/jpeg',.85); } if(k<1) requestAnimationFrame(fr); else res(); }; requestAnimationFrame(fr); });
+    lis[i].classList.remove('run'); lis[i].classList.add('ok'); lis[i].querySelector('i').textContent='✓'; tick(); }
+  if(el) el.src=quadPhoto(img,lm,S.res.qs,S.res.main,W,false); await new Promise(r=>setTimeout(r,RM()?200:900)); if(FLOW[S.i]==='scan'){ S.rp=0; next(); } }
+const FD=friendData(); if(FD) friendView(FD); else render();
+</script>
+</body>
+</html>
